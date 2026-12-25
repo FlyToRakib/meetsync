@@ -2,7 +2,9 @@
 
 How MeetSync is built and how it behaves when things go wrong. Product scope is in [MeetSync.md](MeetSync.md), screens are in [UI-UX.md](UI-UX.md), and standards, CI and the build order are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-Speed and memory figures here are targets or estimates until stage 1 measures them.
+Speed and memory figures here are targets or estimates. Measured results are in [decisions](decisions/0001-models-and-measurements.md).
+
+**Not in version 0.1:** speaker labels, automatic updates, signed installers, echo and noise cleanup, faster playback when behind, and changing the hardware profile by hand. They are described here as the plan.
 
 ## 1. Supported computers
 
@@ -186,18 +188,13 @@ Only finished sentences are spoken. Partial text appears as captions, because sp
 | Job | Model | Mac runtime | NVIDIA runtime |
 |---|---|---|---|
 | Speech detection | Silero VAD | CPU | CPU |
-| English recognition | Whisper Large V3 Turbo | whisper.cpp | Faster-Whisper |
-| Bangla recognition | Whisper Turbo fine-tuned for Bangla | whisper.cpp | Faster-Whisper |
-| Translation | IndicTrans2 Distilled 200M | CTranslate2, CPU | CTranslate2, CUDA |
-| Better English | Gemma 4 E2B, or E4B if fast enough | llama.cpp | llama.cpp |
-| Meeting notes | Gemma 4 E4B on 16 GB Macs, 12B where it fits | llama.cpp | llama.cpp |
-| English voice | Kokoro-82M | PyTorch | PyTorch |
-| Bangla voice | BanglaBox, or a lighter alternative | PyTorch | PyTorch |
-| Speaker labels | pyannote Community-1 | PyTorch | PyTorch |
+| English recognition | Whisper large-v3 turbo | whisper.cpp | Faster-Whisper |
+| Bangla recognition | Bangla Whisper medium, live version | Faster-Whisper | Faster-Whisper |
+| Better English, translation and notes | Gemma 4 E2B | llama.cpp | llama.cpp |
+| English voice | Kokoro-82M | ONNX Runtime, CPU | ONNX Runtime, CPU |
+| Bangla voice | VITS | ONNX Runtime, CPU | ONNX Runtime, CPU |
 
-There are five interfaces: `Recognizer`, `Translator`, `TextModel`, `Voice` and `SpeakerLabeler`. Recognition is the only job with a different runtime per platform, because Faster-Whisper cannot use the Mac GPU.
-
-Stage 1 also tests whether one Gemma model can translate and correct well enough to replace IndicTrans2. That would mean fewer models in memory.
+One Gemma model corrects, translates and writes notes, which keeps memory use low. Every result is compared with the original for numbers and for "not". If they differ, it is tried once more. After that, corrected English falls back to the user's own words, a translation waits for the user's decision, and a note is marked "Please check".
 
 ### 6.1. Hardware detection
 
@@ -254,11 +251,12 @@ If the M4 cannot meet its target for two-way voice, it defaults to one direction
 
 The user-facing behaviour is in section 4.8 of [MeetSync.md](MeetSync.md). The job runs in saved steps, so it continues where it stopped:
 
-`label speakers → split → extract facts → merge → check → write`
+`split → extract facts → merge → write → check`
 
 - LLM output must match a JSON schema. An invalid answer is retried once, then that part is marked incomplete.
 - Every fact needs valid transcript segment IDs. Numbers and dates must appear in those segments.
-- Bangla and English notes are written from the same checked facts.
+- Bangla and English notes are written from the same facts. Each sentence must keep the numbers and every "not".
+- The summary is made from the most important of these sentences.
 - If notes fail, the transcript is still available with a "Try again" button.
 
 ## 8. Data

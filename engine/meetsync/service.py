@@ -235,6 +235,9 @@ class Service:
     # Live meetings
 
     async def start_session(self, options: StartSession) -> Session:
+        if self._live and options.resume == self._live.meeting.id:
+            # Only the audio helper was restarted.
+            return self._session(self._live.meeting)
         if self._live or self._starting:
             raise ServiceError("session_running")
         wanted: set[Feature] = {"notes"}
@@ -308,6 +311,9 @@ class Service:
             self._notes_after = options.notes
         finally:
             self._starting = False
+        return self._session(meeting)
+
+    def _session(self, meeting: Meeting) -> Session:
         return Session(meeting=meeting, audio_port=self._audio_port, audio_token=self._audio_token)
 
     def _show_voice_state(self, state: VoiceState) -> None:

@@ -46,7 +46,7 @@ class LlamaServer:
     ) -> None:
         self._command = [
             str(program), "--model", str(model), "--ctx-size", str(context),
-            "--host", "127.0.0.1", "--n-gpu-layers", "999", "--parallel", "1",
+            "--host", "127.0.0.1", "--n-gpu-layers", "999", "--parallel", "1", "--threads", "4",
             "--jinja", "--reasoning-budget", "0", "--no-webui", *extra,
         ]  # fmt: skip
         self._process: subprocess.Popen[bytes] | None = None

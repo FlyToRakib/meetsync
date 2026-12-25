@@ -71,9 +71,7 @@ class SmallWriter:
                 "lines": [1],
             }
             return json.dumps({"facts": [fact]})
-        return json.dumps(
-            {"title": "Website", "summary": "They agreed.", "facts": ["Send the offer."]}
-        )
+        return json.dumps({"title": "Website", "facts": ["Send the offer."], "important": [1]})
 
     def start(self) -> None:
         pass

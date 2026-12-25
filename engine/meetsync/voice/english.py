@@ -13,6 +13,8 @@ from meetsync.voice.numbers import say_english
 from meetsync.voice.pronounce import Pronouncer
 
 RATE = 24_000
+# Leaves the processor cool and free for the meeting app.
+THREADS = 4
 # The model accepts 510 sounds at once.
 LONGEST = 480
 SYMBOLS = {"&": " and ", "@": " at ", "+": " plus ", "/": " ", "-": " ", "–": ", ", "’": "'"}
@@ -43,12 +45,18 @@ def split_sounds(sounds: str) -> list[str]:
     return [*parts, sounds] if sounds else parts
 
 
+def open_voice(path: Path) -> Any:
+    runtime: Any = import_module("onnxruntime")
+    options = runtime.SessionOptions()
+    options.intra_op_num_threads = THREADS
+    # Waiting threads would otherwise keep the processor busy.
+    options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    return runtime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+
+
 class EnglishVoice:
     def __init__(self, folder: Path, network: Path, name: str) -> None:
-        runtime: Any = import_module("onnxruntime")
-        self._session: Any = runtime.InferenceSession(
-            str(folder / "model.onnx"), providers=["CPUExecutionProvider"]
-        )
+        self._session = open_voice(folder / "model.onnx")
         tokenizer = json.loads((folder / "tokenizer.json").read_text(encoding="utf-8"))
         self._ids: dict[str, int] = tokenizer["model"]["vocab"]
         self._style = np.fromfile(folder / f"{name}.bin", dtype=np.float32).reshape(-1, 1, 256)

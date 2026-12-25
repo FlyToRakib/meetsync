@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
-- App for Mac and Windows with Home and Settings, in English and Bangla
-- Computer check and microphone test
-- Automatic recovery when a background part of the app stops
+- Live transcript of your microphone and the meeting's sound
+- Meeting notes in Bangla, English or both, linked to the words that prove them
+- Better English: your client hears correct English when you speak English or Bangla
+- Bangla captions and voice for what your client says
+- Your real voice, mute and a small window, one key away during a call
+- Meeting library with search, editing and export, a task list and a dictionary
+- Installers for Mac and Windows, with the interface in English and Bangla

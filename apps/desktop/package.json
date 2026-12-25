@@ -1,7 +1,7 @@
 {
   "name": "@meetsync/desktop",
   "productName": "MeetSync",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -11,7 +11,9 @@
     "build": "electron-vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test app.test",
+    "dist": "electron-builder",
+    "test:installed": "playwright test installed.test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -24,6 +26,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "i18next": "^27.2.16",
     "lucide-react": "^1.96.0",
@@ -35,5 +38,8 @@
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
     "zustand": "^5.1.1"
-  }
+  },
+  "description": "Private meeting notes, Better English and live translation",
+  "author": "FlyToRakib",
+  "homepage": "https://github.com/FlyToRakib/meetsync"
 }

@@ -1,69 +1,49 @@
+import type { Meeting } from '@contracts';
 import { useTranslation } from 'react-i18next';
-import { Button, Card } from '@/components/ui';
-import { useStore } from '@/lib/store';
-import { Microphone } from './microphone';
+import { Button, Card, Message } from '@/components/ui';
+import { useEngine, useStore } from '@/lib/store';
+import { MeetingRow } from './meetings';
+import { SessionSetup } from './setup';
 
-function Failure() {
+export function Failure() {
   const { t } = useTranslation();
   const { engine, audio } = useStore((state) => state.services);
   const failed = (['engine', 'audio'] as const).filter(
     (name) => ({ engine, audio })[name] === 'failed',
   );
+  if (engine === 'installing') return <Message>{t('failure.installing')}</Message>;
   if (failed.length === 0) return null;
   return (
-    <div role="alert" className="rounded-xl border border-danger bg-surface p-6">
+    <Message problem>
       <h2 className="font-semibold">{t('failure.title')}</h2>
       {failed.map((name) => (
         <p key={name}>{t(`failure.${name}`)}</p>
       ))}
-      <div className="mt-4">
+      <div className="mt-3">
         <Button onClick={() => void window.meetsync.retry()}>{t('failure.retry')}</Button>
       </div>
-    </div>
+    </Message>
   );
 }
 
-function Computer() {
+export function Home({ onOpen }: { onOpen: (id: number) => void }) {
   const { t } = useTranslation();
-  const hardware = useStore((state) => state.hardware);
-  if (!hardware) return <p className="text-muted">{t('home.checking')}</p>;
-
-  const gpu = hardware.gpu_name ?? t('home.noGpu');
-  const rows = [
-    [t('home.chip'), hardware.chip],
-    [t('home.memory'), t('home.gigabytes', { size: hardware.memory_gb })],
-    [
-      t('home.gpu'),
-      hardware.gpu_memory_gb === null
-        ? gpu
-        : `${gpu}, ${t('home.gpuMemory', { size: hardware.gpu_memory_gb })}`,
-    ],
-  ];
-  return (
-    <>
-      <p className="mb-4">{t(`home.profile.${hardware.profile}`)}</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-muted">{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </>
-  );
-}
-
-export function Home() {
-  const { t } = useTranslation();
+  const { value: meetings } = useEngine<Meeting[]>('/meetings');
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-muted">{t('home.intro')}</p>
       <Failure />
-      <Card title={t('home.computer')}>
-        <Computer />
+      <Card title={t('setup.title')}>
+        <SessionSetup />
       </Card>
-      <Microphone />
+      {meetings && meetings.length > 0 && (
+        <Card title={t('home.recent')}>
+          <ul className="-mx-3 flex flex-col">
+            {meetings.slice(0, 3).map((meeting) => (
+              <MeetingRow key={meeting.id} meeting={meeting} onOpen={onOpen} />
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }

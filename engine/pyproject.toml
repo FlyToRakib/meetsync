@@ -1,6 +1,6 @@
 [project]
 name = "meetsync-engine"
-version = "0.0.1"
+version = "0.1.0"
 description = "Local engine for MeetSync"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"

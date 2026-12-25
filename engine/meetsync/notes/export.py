@@ -64,7 +64,11 @@ def to_markdown(detail: MeetingDetail, language: Speech) -> str:
                 continue
             lines += [f"## {words[kind]}", ""]
             for item in items:
-                extra = [part for part in (item.owner, item.deadline) if part]
+                owner = {
+                    "You": words["microphone_speaker"],
+                    "Client": words["meeting_speaker"],
+                }.get(item.owner or "", item.owner)
+                extra = [part for part in (owner, item.deadline) if part]
                 if item.check:
                     extra.append(words["check"])
                 box = "[ ] " if kind == "action" else ""

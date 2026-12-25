@@ -1,6 +1,6 @@
 {
   "name": "meetsync",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -20,7 +20,9 @@
     "lint": "eslint .",
     "typecheck": "pnpm --filter @meetsync/desktop typecheck",
     "test": "pnpm --filter @meetsync/desktop test",
-    "test:e2e": "pnpm --filter @meetsync/desktop test:e2e"
+    "test:e2e": "pnpm --filter @meetsync/desktop test:e2e",
+    "dist": "pnpm build && node scripts/prepare-bin.mjs && pnpm --filter @meetsync/desktop dist",
+    "test:installed": "pnpm --filter @meetsync/desktop test:installed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

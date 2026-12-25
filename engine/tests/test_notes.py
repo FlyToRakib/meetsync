@@ -35,8 +35,8 @@ def fact(text: str, lines: list[int], kind: str = "decision", **more: Any) -> di
     return {"kind": kind, "text": text, "lines": lines, "owner": None, "deadline": None, **more}
 
 
-def notes(*facts: str, summary: str = "They agreed.") -> dict[str, Any]:
-    return {"title": "Website", "summary": summary, "facts": list(facts)}
+def notes(*facts: str, important: tuple[int, ...] = (1,)) -> dict[str, Any]:
+    return {"title": "Website", "facts": list(facts), "important": list(important)}
 
 
 @pytest.fixture
@@ -61,15 +61,30 @@ def test_links_facts_and_marks_wrong_numbers(store: Store) -> None:
                 fact("Invented", [99]),
             ]
         },
-        notes("The website costs $1,000.", "Send the offer for $2,000."),
+        notes("The website costs $1,000.", "Send the offer for $2,000.", important=(2, 9)),
+        "Send the $2,000 offer",
     )
     write_notes(model, store, 1, ["en"], ignore)
     saved = store.notes(1)["en"]
     assert [item["check"] for item in saved["items"]] == [False, True]
+    assert saved["summary"] == "Send the $2,000 offer."
+    assert saved["check_summary"] is True
     assert saved["items"][0]["evidence"] == [store.segments(1)[1].id]
     assert store.meeting(1).title == "Website"
     (action,) = store.action_items()
     assert action.owner == "You"
+
+
+def test_repairs_a_lost_not(store: Store) -> None:
+    store.add_segment(1, "microphone", 3000, 4000, "bn", "শুক্রবারের আগে কাজ শুরু করবো না", 0.9)
+    lost, kept = "শুক্রবারের আগে কাজ শুরু হবে।", "শুক্রবারের আগে কাজ শুরু হবে না।"
+    facts = {"facts": [fact("Work will not start before Friday.", [3])]}
+    write_notes(ScriptedModel(facts, notes(lost), f"১. {kept}"), store, 1, ["bn"], ignore)
+    saved = store.notes(1)["bn"]
+    assert (saved["summary"], saved["check_summary"]) == (kept, False)
+
+    write_notes(ScriptedModel(facts, notes(lost), lost), store, 1, ["bn"], ignore)
+    assert store.notes(1)["bn"]["items"][0]["check"] is True
 
 
 def test_continues_after_an_interruption(store: Store) -> None:

@@ -18,6 +18,7 @@ class WhisperCpp:
         library: Any = import_module("pywhispercpp.model")
         self._model: Any = library.Model(
             str(path),
+            n_threads=4,
             print_progress=False,
             print_realtime=False,
             print_timestamps=False,

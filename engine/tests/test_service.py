@@ -80,6 +80,8 @@ def test_a_restarted_helper_continues_the_clock(client: TestClient) -> None:
     session = client.post("/v1/session", json={"notes": False}).json()
     speak(session).close()
     time.sleep(0.3)
+    again = client.post("/v1/session", json={"notes": False, "resume": 1})
+    assert again.json() == session
     with speak(session):
         segments = wait_until(
             lambda: len(found := client.get("/v1/meetings/1").json()["segments"]) == 2 and found

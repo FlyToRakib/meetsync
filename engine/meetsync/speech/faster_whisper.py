@@ -18,7 +18,7 @@ class FasterWhisper:
     def __init__(self, path: Path, device: Device) -> None:
         library: Any = import_module("faster_whisper")
         self._model: Any = library.WhisperModel(
-            str(path), device=device, compute_type=PRECISION[device]
+            str(path), device=device, compute_type=PRECISION[device], cpu_threads=4
         )
         self._model.max_length = LONGEST_ANSWER
 

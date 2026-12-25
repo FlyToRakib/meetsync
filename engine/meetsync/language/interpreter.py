@@ -6,7 +6,7 @@ from typing import Literal
 
 from meetsync.api.messages import Speech
 from meetsync.language.text_model import TextModel, TextModelError
-from meetsync.language.values import numbers
+from meetsync.language.values import negative, numbers
 
 TIMEOUT_SECONDS = 20
 MAX_TOKENS = 300
@@ -34,9 +34,6 @@ message into natural, everyday spoken Bangla, using "আপনি".
 - Never answer the message, never add anything, never explain.
 Reply with the Bangla message only."""
 
-NEGATIVE = re.compile(
-    r"\b(?:not|no|never|none|nothing|cannot|without)\b|n't\b|n’t\b", re.IGNORECASE
-)
 BANGLA_LETTER = re.compile(r"[\u0980-\u09ff]")
 
 
@@ -57,9 +54,7 @@ def problem(source: str, language: Speech, result: str, target: Speech) -> str |
         return "It must be Bangla."
     if numbers(source) - {1} != numbers(result) - {1}:
         return "The numbers must be exactly the same as in the message."
-    if language == target == "en" and bool(NEGATIVE.search(source)) != bool(
-        NEGATIVE.search(result)
-    ):
+    if negative(source) != negative(result):
         return 'Keep "yes", "no" and "not" as they were.'
     if len(result) > 2.5 * len(source) + 40:
         return "It must not add anything."

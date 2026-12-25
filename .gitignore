@@ -41,3 +41,6 @@ test-results/
 *.wav
 !**/tests/fixtures/*.wav
 !engine/meetsync/speech/silero_vad.onnx
+
+# Collected for the installer
+apps/desktop/build/bin/

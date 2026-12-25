@@ -139,14 +139,14 @@ Do not connect the personal computers to the public repository as self-hosted ru
 
 ### Files for a public project
 
-`README`, `LICENSE`, `CONTRIBUTING`, `CODE_OF_CONDUCT`, `SECURITY`, `PRIVACY`, `THIRD_PARTY_NOTICES`, `CHANGELOG`, and issue and pull request templates.
+`README`, `LICENSE`, `CONTRIBUTING`, `CODE_OF_CONDUCT`, `SECURITY`, `PRIVACY`, `THIRD_PARTY`, `CHANGELOG`, and issue and pull request templates.
 
 ### Licence
 
 Recommended: **Apache-2.0**. It allows free use and includes patent protection. It has these effects:
 
 - GPL code cannot be included. This excludes eSpeak NG, current Piper and BlackHole's source from the app. Kokoro can use eSpeak for unknown words, so stage 1 must check its quality without it.
-- Models keep their own licences, listed in the app and in `THIRD_PARTY_NOTICES`.
+- Models keep their own licences, listed in the app and in `THIRD_PARTY`.
 - NLLB-200 and SeamlessM4T are not shipped, because of their non-commercial licences.
 
 ### Signing

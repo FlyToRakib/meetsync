@@ -5,49 +5,35 @@
     "meetings": "Meetings",
     "actions": "Action items",
     "dictionary": "Dictionary",
-    "settings": "Settings"
+    "settings": "Settings",
+    "live": "Live meeting"
   },
   "service": {
     "starting": "Starting",
     "ready": "Ready",
     "restarting": "Reconnecting",
-    "failed": "Not running"
+    "failed": "Not running",
+    "installing": "Installing"
   },
   "home": {
-    "title": "Welcome to MeetSync",
-    "intro": "Check that your computer is ready. Meeting notes will be the first feature.",
-    "computer": "Your computer",
-    "checking": "Checking your computer…",
-    "chip": "Processor",
-    "memory": "Memory",
-    "gpu": "Graphics",
-    "gpuMemory": "{{size}} GB graphics memory",
-    "noGpu": "No supported graphics card",
-    "gigabytes": "{{size}} GB",
-    "profile": {
-      "light": "This computer should be able to write notes after a meeting. Live voice needs a stronger graphics card.",
-      "standard": "This computer should be able to run notes and live voice. Speed will be tested when you add a feature.",
-      "high": "This computer should be able to run every feature. Speed will be tested when you add a feature."
-    }
+    "title": "Home",
+    "recent": "Recent meetings"
   },
   "microphone": {
-    "title": "Microphone",
     "choose": "Microphone",
     "default": "System default",
     "test": "Test microphone",
     "stop": "Stop test",
     "level": "Microphone level",
     "hint": "Speak normally. The bar should move. Nothing is recorded.",
-    "denied": "MeetSync can't hear you. Microphone access is off. Turn it on in your system's privacy settings.",
-    "microphone_unavailable": "This microphone couldn't be opened. Choose another one or close other apps using it.",
-    "microphone_lost": "The microphone was disconnected. Choose another one.",
-    "devices_unavailable": "Your audio devices couldn't be read. Reconnect them and try again."
+    "openSettings": "Open settings"
   },
   "failure": {
     "title": "Part of MeetSync stopped working",
-    "engine": "The MeetSync engine couldn't start.",
+    "engine": "The MeetSync engine couldn't start. If this is the first launch, check your internet connection.",
     "audio": "The audio helper couldn't start.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "installing": "Installing the parts that MeetSync needs. This happens once and can take several minutes. Keep your internet connected."
   },
   "empty": {
     "meetings": "Your meeting notes will appear here.",
@@ -59,6 +45,206 @@
     "theme": "Theme",
     "system": "Same as computer",
     "light": "Light",
-    "dark": "Dark"
+    "dark": "Dark",
+    "general": "General",
+    "features": "Features",
+    "shortcuts": "Shortcuts",
+    "shortcutsHint": "These work in every app while a meeting is running.",
+    "privacy": "Privacy",
+    "privacyText": "Everything runs on this computer. Sound is never saved. MeetSync uses the internet only to download the parts you choose."
+  },
+  "computer": {
+    "checking": "Checking your computer…",
+    "chip": "Processor",
+    "memory": "Memory",
+    "gpu": "Graphics",
+    "gpuMemory": "{{size}} GB graphics memory",
+    "noGpu": "No supported graphics card",
+    "gigabytes": "{{size}} GB",
+    "profile": {
+      "light": "This computer can write notes after a meeting. Live voice needs an Apple silicon Mac or an NVIDIA graphics card.",
+      "standard": "This computer can run notes, Better English and translation.",
+      "high": "This computer can run every feature quickly."
+    },
+    "title": "Your computer"
+  },
+  "problem": {
+    "microphone_denied": "MeetSync can't hear you. Microphone access is off. Turn it on in your system's privacy settings.",
+    "microphone_unavailable": "This microphone couldn't be opened. Choose another one or close other apps using it.",
+    "microphone_lost": "The microphone was disconnected. Choose another one.",
+    "devices_unavailable": "Your audio devices couldn't be read. Reconnect them and try again.",
+    "meeting_audio_unavailable": "The meeting's sound can't be heard. Allow MeetSync to record system audio in your computer's privacy settings, then start again.",
+    "engine_unavailable": "The connection inside MeetSync was lost. It is starting again.",
+    "client_output_unavailable": "The virtual microphone can't be used. Choose your real microphone in the meeting app.",
+    "user_output_unavailable": "Headphones disconnected. The Bangla voice is off, and captions still work.",
+    "session_running": "A meeting is already running.",
+    "models_missing": "Download the files for this feature first.",
+    "recognition_failed": "Speech recognition couldn't start. Close other large apps and try again.",
+    "voice_failed": "Live voice couldn't start. Close other large apps and try again.",
+    "offline": "MeetSync is still starting. Try again in a moment.",
+    "disk_full": "There isn't enough free space on this computer. Free some space and continue.",
+    "download_failed": "The download stopped. Check your internet connection and continue.",
+    "failed": "Something went wrong. Please try again."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "setup": {
+    "title": "Start a meeting",
+    "speak": "When I speak, my client hears",
+    "realVoice": "My real voice",
+    "betterEnglish": "Better English",
+    "betterEnglishHint": "Speak English or Bangla. Your client hears the same message in correct English a few seconds later.",
+    "voice": "Voice",
+    "female": "Female",
+    "male": "Male",
+    "review": "Let me check each sentence first",
+    "reviewHint": "Your client hears a sentence only after you press Send.",
+    "listen": "When my client speaks",
+    "original": "Only the original voice",
+    "captions": "Show Bangla captions",
+    "banglaVoice": "Bangla captions and voice",
+    "headphones": "Headphones",
+    "headphonesHint": "Use headphones, so that your client doesn't hear the Bangla voice.",
+    "notes": "Meeting notes",
+    "consent": "Tell everyone in the meeting that you are taking notes. Sound is never saved, and nothing leaves this computer.",
+    "start": "Start",
+    "starting": "Starting…"
+  },
+  "notesLanguage": {
+    "bn": "Bangla",
+    "en": "English",
+    "both": "Bangla and English",
+    "off": "Off, only the transcript"
+  },
+  "virtual": {
+    "missing": "Your meeting app needs a virtual microphone to receive the corrected voice. Install {{name}}, which is free, then check again.",
+    "get": "Get {{name}}",
+    "check": "Check again",
+    "label": "Virtual microphone",
+    "howTo": "In Google Meet, Zoom or Teams, choose “{{microphone}}” as your microphone."
+  },
+  "feature": {
+    "notes": {
+      "title": "Meeting notes"
+    },
+    "better_english": {
+      "title": "Better English"
+    },
+    "translation": {
+      "title": "Live translation"
+    }
+  },
+  "download": {
+    "offer": "This needs a one-time download of {{size}} GB. After that it works without internet.",
+    "start": "Download",
+    "continue": "Continue download",
+    "pause": "Pause download",
+    "progress": "Download progress",
+    "amount": "{{done}} of {{total}} GB",
+    "ready": "Ready",
+    "unavailable": "This needs an Apple silicon Mac or an NVIDIA graphics card."
+  },
+  "live": {
+    "title": "Live meeting",
+    "live": "Live",
+    "clientHears": "Client hears:",
+    "hears": {
+      "ai": "Corrected English",
+      "real": "Your real voice",
+      "muted": "Nothing, you are muted",
+      "nothing": "Nothing right now"
+    },
+    "speaking": "speaking now",
+    "you": "You",
+    "client": "Client",
+    "youSaid": "You said:",
+    "clientHeard": "Client heard:",
+    "transcript": "Transcript",
+    "meetingLevel": "Meeting sound level",
+    "waiting": "Listening. Words will appear here after each sentence.",
+    "latest": "Go to the latest",
+    "realVoice": "Use my real voice",
+    "mute": "Mute",
+    "pause": "Pause",
+    "resume": "Continue",
+    "mini": "Mini window",
+    "end": "End meeting",
+    "ending": "Saving…",
+    "endTitle": "End this meeting?",
+    "endDetail": "MeetSync stops listening and starts writing your notes.",
+    "reconnecting": "Reconnecting. If your client can't hear you, use your real voice.",
+    "behind": "The text is a little behind the conversation. Nothing is lost.",
+    "readyToSend": "Ready to send",
+    "check": "Please check: a number or the meaning may be wrong",
+    "send": "Send",
+    "discard": "Don't send",
+    "state": {
+      "correcting": "Correcting",
+      "review": "Waiting for you",
+      "sent": "Sent ✓",
+      "not_sent": "Not sent",
+      "failed": "Couldn't correct, not sent"
+    }
+  },
+  "meetings": {
+    "untitled": "Meeting without a title",
+    "title": "Meeting title",
+    "minutes": "{{count}} min",
+    "search": "Search everything that was said",
+    "nothingFound": "Nothing was found.",
+    "noSpeech": "Nothing was said in this meeting.",
+    "notFound": "This meeting could not be opened.",
+    "export": "Export",
+    "delete": "Delete",
+    "deleteTitle": "Delete this meeting?",
+    "deleteDetail": "The transcript, notes and tasks are deleted for good."
+  },
+  "notesState": {
+    "waiting": "Notes are waiting",
+    "working": "Writing notes",
+    "ready": "Notes ready",
+    "too_short": "Too short for notes",
+    "failed": "Notes not finished"
+  },
+  "notesStep": {
+    "starting": "Getting ready to write notes",
+    "reading": "Finding decisions and tasks",
+    "checking": "Checking the facts",
+    "writing": "Writing the notes"
+  },
+  "notes": {
+    "title": "Notes",
+    "summary": "Summary",
+    "language": "Notes language",
+    "evidence": "Show in transcript",
+    "check": "Please check",
+    "edit": "Edit",
+    "write": "Language for new notes",
+    "again": "Write again",
+    "create": "Write notes",
+    "transcriptReady": "You can already read the transcript.",
+    "failed": "The notes couldn't be finished. Your transcript is safe.",
+    "tooShort": "There was too little speech to write notes.",
+    "incomplete": "Part of this meeting couldn't be summarized. Check the transcript."
+  },
+  "noteKind": {
+    "decision": "Decisions",
+    "action": "Action items",
+    "next_step": "Next steps",
+    "question": "Open questions",
+    "risk": "Risks and concerns",
+    "key_point": "Key points"
+  },
+  "owner": {
+    "You": "You",
+    "Client": "Client"
+  },
+  "dictionary": {
+    "hint": "Add names and terms that must always be spelled the same way, such as WooCommerce.",
+    "new": "New name or term",
+    "add": "Add",
+    "remove": "Remove {{word}}"
   }
 }

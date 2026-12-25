@@ -1,4 +1,4 @@
-"""Find numbers in Bangla and English so that they can be compared."""
+"""Find numbers and "not" in Bangla and English so that they can be compared."""
 
 import re
 import unicodedata
@@ -28,6 +28,19 @@ WORDS = {
 # Bangla counting words are often written together with these endings.
 ENDINGS = ("টাকা", "টির", "টার", "টি", "টা", "জন", "ের", "র", "ে", "তে")
 PARTS = re.compile(r"\d+(?:[.,]\d+)*|[^\W\d_]+(?:[\u0980-\u09ff]+)*", re.UNICODE)
+
+ENGLISH_NEGATIVE = re.compile(
+    r"\b(?:not|no|never|none|nothing|nobody|cannot|without)\b|n['\u2019]t\b", re.IGNORECASE
+)
+BANGLA_NEGATIVE = {
+    unicodedata.normalize("NFC", word)
+    for word in ("না", "নয়", "নেই", "নাই", "নি", "নাহ", "নও", "নন", "নহে", "ছাড়া", "বিনা")
+}
+# "হয়নি" and "করেনি" are negative, but these words only look like it.
+BANGLA_VERB_NOT = re.compile(unicodedata.normalize("NFC", "(?:য়|ে|ি|ই)নি$"))
+NOT_NEGATIVE = {"তিনি", "চিনি", "কিনি", "মিনি", "জিনি"}
+NOT_NINE = re.compile(unicodedata.normalize("NFC", r"(?<!\S)নয়(?=\s*(?:[।.,;!?]|$))"))
+BANGLA_WORD = re.compile(r"[\u0980-\u09ff]+")
 
 
 def _number(part: str) -> Fraction | None:
@@ -71,6 +84,8 @@ def numbers(text: str) -> set[Fraction]:
 
     # "a thousand" has a number, "a website" does not.
     normal = re.sub(r"\ban? (?=(?:hundred|thousand|million|billion|lakh|crore)\b)", "one ", normal)
+    # At the end of a sentence "নয়" means "not", elsewhere it is usually nine.
+    normal = NOT_NINE.sub("", normal)
     previous_digits = False
     for match in PARTS.finditer(normal):
         part = match.group()
@@ -107,6 +122,16 @@ def numbers(text: str) -> set[Fraction]:
             finish()
     finish()
     return found
+
+
+def negative(text: str) -> bool:
+    """Whether the text says "not" in either language."""
+    if ENGLISH_NEGATIVE.search(text):
+        return True
+    return any(
+        word in BANGLA_NEGATIVE or (word not in NOT_NEGATIVE and BANGLA_VERB_NOT.search(word))
+        for word in BANGLA_WORD.findall(unicodedata.normalize("NFC", text))
+    )
 
 
 def missing_numbers(text: str, *sources: str) -> set[Fraction]:

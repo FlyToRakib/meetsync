@@ -2,7 +2,11 @@ import { BookA, CalendarDays, House, ListChecks, Settings as SettingsIcon } from
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ServiceState } from '@shared/ipc';
+import { Actions } from '@/features/actions';
+import { Dictionary } from '@/features/dictionary';
 import { Home } from '@/features/home';
+import { Live } from '@/features/live';
+import { Meetings, type OpenMeeting } from '@/features/meetings';
 import { Settings } from '@/features/settings';
 import { useStore } from '@/lib/store';
 
@@ -15,7 +19,7 @@ const pages = {
 };
 type Page = keyof typeof pages;
 
-const severity: ServiceState[] = ['ready', 'starting', 'restarting', 'failed'];
+const severity: ServiceState[] = ['ready', 'starting', 'installing', 'restarting', 'failed'];
 
 function Status() {
   const { t } = useTranslation();
@@ -33,6 +37,15 @@ function Status() {
 export function App() {
   const { t } = useTranslation();
   const [page, setPage] = useState<Page>('home');
+  const [meeting, setMeeting] = useState<OpenMeeting | null>(null);
+  const live = useStore((state) => state.services.live);
+
+  const openMeeting = (id: number) => {
+    setMeeting({ id });
+    setPage('meetings');
+  };
+  // A running meeting takes the place of the home page.
+  const showLive = page === 'home' && live !== null;
   return (
     <div className="flex h-screen">
       <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-surface p-3 max-[1099px]:w-[4.25rem]">
@@ -40,36 +53,41 @@ export function App() {
         <nav aria-label={t('nav.label')} className="flex flex-1 flex-col gap-1">
           {(Object.keys(pages) as Page[]).map((name) => {
             const Icon = pages[name];
+            const label = t(name === 'home' && live ? 'nav.live' : `nav.${name}`);
             return (
               <button
                 key={name}
                 type="button"
-                title={t(`nav.${name}`)}
+                title={label}
                 aria-current={page === name ? 'page' : undefined}
                 onClick={() => {
                   setPage(name);
+                  if (name === 'meetings') setMeeting(null);
                 }}
                 className="flex h-10 items-center gap-3 rounded-lg px-3 text-left transition-colors hover:bg-background aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium"
               >
                 <Icon aria-hidden className="size-5 shrink-0" />
-                <span className="truncate max-[1099px]:sr-only">{t(`nav.${name}`)}</span>
+                <span className="truncate max-[1099px]:sr-only">{label}</span>
               </button>
             );
           })}
         </nav>
         <Status />
       </aside>
-      <main className="flex-1 overflow-y-auto p-8">
-        <div className="mx-auto max-w-3xl">
-          <h1 className="mb-2 text-2xl font-semibold">
-            {t(page === 'home' ? 'home.title' : `nav.${page}`)}
-          </h1>
-          {page === 'home' && <Home />}
-          {page === 'settings' && <Settings />}
-          {page !== 'home' && page !== 'settings' && (
-            <p className="py-16 text-center text-muted">{t(`empty.${page}`)}</p>
-          )}
-        </div>
+      <main className={`min-w-0 flex-1 ${showLive ? '' : 'overflow-y-auto p-8'}`}>
+        {showLive && <Live live={live} onEnded={openMeeting} />}
+        {page === 'meetings' && <Meetings open={meeting} onOpen={setMeeting} />}
+        {!showLive && page !== 'meetings' && (
+          <div className="mx-auto flex max-w-3xl flex-col gap-6">
+            <h1 className="text-2xl font-semibold">
+              {t(page === 'home' ? 'home.title' : `nav.${page}`)}
+            </h1>
+            {page === 'home' && <Home onOpen={openMeeting} />}
+            {page === 'actions' && <Actions />}
+            {page === 'dictionary' && <Dictionary />}
+            {page === 'settings' && <Settings />}
+          </div>
+        )}
       </main>
     </div>
   );

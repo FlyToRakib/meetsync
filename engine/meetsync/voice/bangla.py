@@ -2,14 +2,12 @@
 
 import re
 import unicodedata
-from importlib import import_module
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 
 from meetsync.speech.detector import Audio
-from meetsync.voice.english import Sound
+from meetsync.voice.english import Sound, open_voice
 from meetsync.voice.numbers import say_bangla
 from meetsync.voice.pronounce import Pronouncer
 
@@ -54,10 +52,7 @@ def in_bangla_letters(sounds: str) -> str:
 
 class BanglaVoice:
     def __init__(self, folder: Path, pronouncer: Pronouncer) -> None:
-        runtime: Any = import_module("onnxruntime")
-        self._session: Any = runtime.InferenceSession(
-            str(folder / "model.onnx"), providers=["CPUExecutionProvider"]
-        )
+        self._session = open_voice(folder / "model.onnx")
         self._pronouncer = pronouncer
         self._ids: dict[str, int] = {}
         for line in (folder / "tokens.txt").read_text(encoding="utf-8").splitlines():

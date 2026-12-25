@@ -1,19 +1,31 @@
 # MeetSync
 
-MeetSync is a local-first AI meeting assistant for Mac and Windows. It is being built to:
+MeetSync is a private AI meeting assistant for Mac and Windows. It:
 
-- write meeting notes in Bangla or English
-- correct spoken English and say it in a clear voice
-- translate live between Bangla and English
+- writes meeting notes in Bangla, English or both, each linked to the words that prove it
+- **Better English:** you speak imperfect English or Bangla, and your client hears correct English
+- shows and speaks what your client says in Bangla
+- finds anything that was said, and collects your tasks from every meeting
 
-AI runs on your own computer. There are no paid AI services, and your meetings are not uploaded.
+AI runs on your own computer. There are no paid AI services, and your meetings are never uploaded.
 
-**Status: early development.** The app starts, checks your computer and tests your microphone. The features above are not available yet.
+**Status: early version (0.1).** It is ready to try, but not yet proven in real calls or on an NVIDIA card. See [what was measured](docs/decisions/0001-models-and-measurements.md), and check important notes yourself.
 
 ## Supported computers
 
 - Mac with Apple silicon, macOS 15 or later
 - Windows 11, with an NVIDIA graphics card recommended
+
+## Install
+
+Download the installer from [Releases](https://github.com/FlyToRakib/meetsync/releases). It is not signed yet:
+
+- **Mac:** open MeetSync once, then allow it in System Settings → Privacy & Security.
+- **Windows:** in the blue SmartScreen window, choose More info → Run anyway.
+
+The first launch installs the engine, and each feature downloads its models once (about 4 to 5 GB). After that MeetSync works without internet.
+
+Better English also needs a free virtual microphone: [BlackHole 2ch](https://existential.audio/blackhole/) on Mac or [VB-CABLE](https://vb-audio.com/Cable/) on Windows. Choose it as the microphone in your meeting app.
 
 ## Run from source
 
@@ -34,4 +46,4 @@ pnpm dev
 
 ## Licence
 
-[Apache-2.0](LICENSE). AI models have their own licences.
+[Apache-2.0](LICENSE). Other software and the AI models [have their own licences](THIRD_PARTY.md).

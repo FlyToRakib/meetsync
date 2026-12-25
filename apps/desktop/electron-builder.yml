@@ -1,0 +1,44 @@
+appId: io.github.flytorakib.meetsync
+productName: MeetSync
+artifactName: MeetSync-${version}-${os}-${arch}.${ext}
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  # The engine's libraries are installed on first launch, exactly as listed in uv.lock.
+  - from: ../../engine
+    to: engine
+    filter:
+      - meetsync/**
+      - pyproject.toml
+      - uv.lock
+      - '!**/__pycache__'
+  - from: build/bin
+    to: bin
+  - from: ../../LICENSE
+    to: LICENSE
+  - from: ../../THIRD_PARTY.md
+    to: THIRD_PARTY.md
+mac:
+  category: public.app-category.business
+  minimumSystemVersion: '15.0'
+  target:
+    - target: dmg
+      arch: arm64
+  # Signed only for this computer until the project has a Developer ID.
+  identity: '-'
+  hardenedRuntime: false
+  extendInfo:
+    NSMicrophoneUsageDescription: MeetSync turns what you say into text, notes and corrected English on this Mac. Sound is never saved.
+    NSAudioCaptureUsageDescription: MeetSync turns what others say in your meeting into text and notes on this Mac. Sound is never saved.
+win:
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+publish: null
