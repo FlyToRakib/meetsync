@@ -1,0 +1,122 @@
+"""One running meeting: sound in, saved sentences out."""
+
+import asyncio
+import logging
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+
+from meetsync.session.echo import is_echo
+from meetsync.speech.detector import Audio, Detector
+from meetsync.speech.recognizer import Language, Recognized, Recognizer
+from meetsync.speech.segmenter import Segmenter, Utterance
+from meetsync.storage.store import Channel, Meeting, Segment, Store
+
+log = logging.getLogger(__name__)
+
+BACKLOG_WARNING_MS = 30_000
+RECENT_MEETING_SEGMENTS = 20
+
+
+class LiveMeeting:
+    """Use from the event loop. Recognition runs in its own thread, in order."""
+
+    def __init__(
+        self,
+        meeting: Meeting,
+        store: Store,
+        recognizer: Recognizer,
+        new_detector: Callable[[], Detector],
+        on_segment: Callable[[Segment], None],
+        on_backlog: Callable[[bool], None],
+        languages: dict[Channel, Language | None] | None = None,
+    ) -> None:
+        self.meeting = meeting
+        self.paused = False
+        self._store = store
+        self._recognizer = recognizer
+        self._on_segment = on_segment
+        self._on_backlog = on_backlog
+        self._languages = languages or {}
+        self._segmenters: dict[Channel, Segmenter] = {
+            "microphone": Segmenter(new_detector()),
+            "meeting": Segmenter(new_detector()),
+        }
+        self._queue: asyncio.Queue[tuple[Channel, Utterance] | None] = asyncio.Queue()
+        self._waiting_ms = 0
+        self._behind = False
+        self._recent: list[Segment] = []
+        self._thread = ThreadPoolExecutor(1, "recognition")
+        self._task = asyncio.create_task(self._recognize())
+
+    def add_audio(self, channel: Channel, start_ms: int, audio: Audio) -> None:
+        if not self.paused:
+            self._enqueue(channel, self._segmenters[channel].add(start_ms, audio))
+
+    def pause(self, paused: bool) -> None:
+        if paused:
+            self._flush()
+        self.paused = paused
+
+    async def finish(self) -> None:
+        """Recognize everything already heard, then end the meeting."""
+        self.paused = True
+        self._flush()
+        self._queue.put_nowait(None)
+        await self._task
+        self._thread.shutdown()
+        await asyncio.to_thread(self._store.end_meeting, self.meeting.id)
+
+    def _flush(self) -> None:
+        # Meeting sound first, so that an echo of it can be recognized as one.
+        for channel in ("meeting", "microphone"):
+            self._enqueue(channel, self._segmenters[channel].flush())
+
+    def _enqueue(self, channel: Channel, utterances: list[Utterance]) -> None:
+        for utterance in utterances:
+            self._waiting_ms += utterance.end_ms - utterance.start_ms
+            self._queue.put_nowait((channel, utterance))
+        self._report_backlog()
+
+    def _report_backlog(self) -> None:
+        behind = self._waiting_ms > BACKLOG_WARNING_MS
+        if behind != self._behind:
+            self._behind = behind
+            self._on_backlog(behind)
+
+    async def _recognize(self) -> None:
+        loop = asyncio.get_running_loop()
+        while item := await self._queue.get():
+            channel, utterance = item
+            try:
+                recognized = await loop.run_in_executor(
+                    self._thread,
+                    self._recognizer.recognize,
+                    utterance.audio,
+                    self._languages.get(channel),
+                )
+                if recognized:
+                    await self._save(channel, utterance, recognized)
+            except Exception:
+                # One bad sentence must not end the meeting. Its words are never logged.
+                log.exception("A sentence could not be recognized")
+            self._waiting_ms -= utterance.end_ms - utterance.start_ms
+            self._report_backlog()
+
+    async def _save(self, channel: Channel, utterance: Utterance, found: Recognized) -> None:
+        if channel == "microphone" and is_echo(
+            found.text, utterance.start_ms, utterance.end_ms, self._recent
+        ):
+            return
+        segment = await asyncio.to_thread(
+            self._store.add_segment,
+            self.meeting.id,
+            channel,
+            utterance.start_ms,
+            utterance.end_ms,
+            found.language,
+            found.text,
+            found.confidence,
+        )
+        if channel == "meeting":
+            self._recent = [*self._recent[1 - RECENT_MEETING_SEGMENTS :], segment]
+        self._on_segment(segment)

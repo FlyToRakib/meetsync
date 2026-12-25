@@ -1,0 +1,109 @@
+"""Find numbers in Bangla and English so that they can be compared."""
+
+import re
+from fractions import Fraction
+
+BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+SCALES = {
+    "hundred": 100, "thousand": 1000, "k": 1000, "lakh": 100_000, "lac": 100_000,
+    "million": 1_000_000, "crore": 10_000_000, "billion": 1_000_000_000,
+    "শ": 100, "শো": 100, "শত": 100, "হাজার": 1000, "লাখ": 100_000, "লক্ষ": 100_000,
+    "মিলিয়ন": 1_000_000, "কোটি": 10_000_000,
+}  # fmt: skip
+WORDS = {
+    word: value
+    for value, words in {
+        0: "zero শূন্য", 1: "one এক", 2: "two দুই দু", 3: "three তিন", 4: "four চার",
+        5: "five পাঁচ", 6: "six ছয়", 7: "seven সাত", 8: "eight আট", 9: "nine নয়", 10: "ten দশ",
+        11: "eleven এগারো", 12: "twelve বারো", 13: "thirteen তেরো", 14: "fourteen চৌদ্দ",
+        15: "fifteen পনেরো পনের", 16: "sixteen ষোলো", 17: "seventeen সতেরো",
+        18: "eighteen আঠারো", 19: "nineteen উনিশ", 20: "twenty বিশ কুড়ি", 25: "পঁচিশ",
+        30: "thirty ত্রিশ", 35: "পঁয়ত্রিশ", 40: "forty চল্লিশ", 45: "পঁয়তাল্লিশ",
+        50: "fifty পঞ্চাশ", 60: "sixty ষাট", 70: "seventy সত্তর", 75: "পঁচাত্তর",
+        80: "eighty আশি", 90: "ninety নব্বই", 100: "একশ একশো", 200: "দুইশ দুইশো দুশো",
+        300: "তিনশ তিনশো", 400: "চারশ চারশো", 500: "পাঁচশ পাঁচশো", 600: "ছয়শ ছয়শো",
+        700: "সাতশ সাতশো", 800: "আটশ আটশো", 900: "নয়শ নয়শো",
+    }.items()
+    for word in words.split()
+}  # fmt: skip
+# Bangla counting words are often written together with these endings.
+ENDINGS = ("টাকা", "টির", "টার", "টি", "টা", "জন", "ের", "র", "ে", "তে")
+PARTS = re.compile(r"\d+(?:[.,]\d+)*|[^\W\d_]+(?:[\u0980-\u09ff]+)*", re.UNICODE)
+
+
+def _number(part: str) -> Fraction | None:
+    if part[0].isdigit():
+        return Fraction(part.replace(",", "").rstrip(".")) if part.count(".") <= 1 else None
+    if part in WORDS:
+        return Fraction(WORDS[part])
+    for ending in ENDINGS:
+        if part.endswith(ending) and part.removesuffix(ending) in WORDS:
+            return Fraction(WORDS[part.removesuffix(ending)])
+    return None
+
+
+def _scale(part: str) -> int | None:
+    if part in SCALES:
+        return SCALES[part]
+    for ending in ENDINGS:
+        if part.endswith(ending) and part.removesuffix(ending) in SCALES:
+            return SCALES[part.removesuffix(ending)]
+    return None
+
+
+def numbers(text: str) -> set[Fraction]:
+    """Every number, whether written in digits or words: "৫ লাখ" is 500,000."""
+    normal = text.translate(BANGLA_DIGITS).lower().replace("\u09af\u09bc", "\u09df")
+    found: set[Fraction] = set()
+    total, current = Fraction(0), Fraction(0)
+    active = False
+    end = 0
+
+    def finish() -> None:
+        nonlocal total, current, active
+        if active:
+            found.add(total + current)
+        total, current, active = Fraction(0), Fraction(0), False
+
+    previous_digits = False
+    for match in PARTS.finditer(normal):
+        part = match.group()
+        between = normal[end : match.start()].strip()
+        end = match.end()
+        if between not in ("", "-"):
+            finish()
+        value, scale = _number(part), _scale(part)
+        if value is not None:
+            digits = part[0].isdigit()
+            # "two thousand five" continues a number; "5 6" and "five six" are separate.
+            continues = (
+                active
+                and not digits
+                and not previous_digits
+                and (
+                    current == 0
+                    or (current >= 20 and value < 10)
+                    or (current >= 100 and value < 100)
+                )
+            )
+            if active and not continues and not (digits and current == 0):
+                finish()
+            current += value
+            active, previous_digits = True, digits
+        elif scale is not None and active:
+            if scale == 100:
+                current *= 100
+            else:
+                total += current * scale
+                current = Fraction(0)
+            previous_digits = False
+        elif part != "and" or not active:
+            finish()
+    finish()
+    return found
+
+
+def missing_numbers(text: str, *sources: str) -> set[Fraction]:
+    """Numbers in `text` that none of the sources contain."""
+    known = set[Fraction]().union(*(numbers(source) for source in sources))
+    return numbers(text) - known
