@@ -40,3 +40,4 @@ test-results/
 /recordings/
 *.wav
 !**/tests/fixtures/*.wav
+!engine/meetsync/speech/silero_vad.onnx
