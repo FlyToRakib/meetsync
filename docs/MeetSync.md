@@ -1,11 +1,18 @@
 MeetSync
 
 
-# **Local AI Voice Translator — Project Plan**
+# **Local AI Voice Translator and Meeting Notes — Project Plan**
 
 ## **1. Project overview**
 
-Develop a professional, fully local desktop application that enables real-time, bidirectional voice translation during online meetings, voice calls and conversations.
+Develop a professional, fully local desktop application with two core features for online meetings, voice calls and conversations:
+
+1. **Live voice translation:** real-time and bidirectional, so each person hears their own language.
+2. **Automatic meeting notes:** the application listens to the conversation and produces a transcript, summary, key points, decisions and action items in Bangla, English or both.
+
+Each feature works alone or together with the other. This document covers both. The later AI meeting agent is planned separately in [MeetSync-B2-Meeting-Agent.md](MeetSync-B2-Meeting-Agent.md).
+
+### **Live voice translation**
 
 The application will allow two people who speak different languages to communicate naturally without requiring either person to understand the other's language.
 
@@ -17,6 +24,24 @@ For example:
 - All AI processing happens locally on your computer.
 - Your client does not need to install any additional software.
 
+### **Automatic meeting notes**
+
+For example, after a 45-minute client call held in Bangla and English:
+
+- You press Stop, and the notes are written without any manual typing.
+- You read the summary in Bangla and send the client an English version of the same notes.
+- Each decision, price, deadline and action item links to the moment it was said.
+
+### **Session modes**
+
+| Mode                | Translation | Notes | Virtual audio devices |
+| ------------------- | ----------- | ----- | --------------------- |
+| Translate only      | Yes         | No    | Required              |
+| Notes only          | No          | Yes   | Not required          |
+| Translate and notes | Yes         | Yes   | Required              |
+
+Notes only listens to the microphone and to the computer's normal sound output, so it needs no virtual cables. It also works for meetings where everyone already shares a language.
+
 The application will work at the operating-system audio level, making it independent of individual communication platforms.
 
 ### **Core project principles**
@@ -26,6 +51,7 @@ The application will work at the operating-system audio level, making it indepen
 | Architecture        | Local-first desktop application      |
 | AI processing       | Fully local                          |
 | Translation         | Bidirectional, near real-time        |
+| Meeting notes       | Automatic, in Bangla, English or both |
 | AI models           | Free, locally executable models      |
 | Paid API dependency | None                                 |
 | Cloud backend       | Not required                         |
@@ -100,6 +126,35 @@ Hear Bangla
 
 Speak Bangla
 
+### **Meeting notes pipeline**
+
+Notes reuse the speech recognition already running for translation. They never add a second live recognition pass.
+
+```plaintext
+Microphone ──────► VAD ─► ASR ─┐
+                               ├─► Transcript event stream ─► Live transcript
+Meeting audio ───► VAD ─► ASR ─┘              │
+                                              ├─► Translation ─► TTS ─► Audio output
+                                              │
+                                              └─► Session transcript (SQLite)
+                                                          │
+                                                  Meeting ends
+                                                          │
+                              Speaker labels ─► Local LLM ─► Fact checks ─► Notes
+                                                                         (Bangla / English)
+```
+
+### **Designed for later features**
+
+The transcript event stream is the extension point. Translation and notes are separate modules that subscribe to it, so new features such as the meeting agent can be added without changing audio capture or speech recognition.
+
+- Every event carries a session ID, speaker, language, start and end time, text, confidence and a partial or final flag.
+- Modules can be turned on or off per session. A failed notes module must never interrupt live translation.
+- Slow work, such as summarizing, runs in a persistent background job queue that survives an application restart.
+- All model use goes through adapters, so any model can be replaced.
+
+"Scale" here means long meetings, a large meeting library and more features on one computer. A shared team or cloud version is not part of this plan, because it would change the local-only privacy principle.
+
 ## **3. AI model selection**
 
 Since you will use this application for professional client meetings, I would make one improvement to our earlier model selection: **use IndicTrans2 as the primary translation model instead of NLLB-200.** IndicTrans2 supports Bangla and English and is available under the commercially permissive MIT license.&#x20;
@@ -112,7 +167,8 @@ openreview\.net+1
 
 | Purpose                               | Primary model                 | Alternative model        |
 | ------------------------------------- | ----------------------------- | ------------------------ |
-| Speech recognition                    | Faster-Whisper Large V3 Turbo | Whisper Large V3         |
+| English speech recognition            | Faster-Whisper Large V3 Turbo | Whisper Large V3         |
+| Bangla speech recognition             | Whisper Turbo fine-tuned for Bangla, pending validation | BuzzASR Bengali |
 | Language detection                    | Whisper language detection    | SpeechBrain              |
 | Voice activity detection              | Silero VAD                    | WebRTC VAD               |
 | English → Bangla translation          | IndicTrans2 Distilled 200M    | IndicTrans2 1.1B         |
@@ -123,6 +179,20 @@ openreview\.net+1
 | Experimental direct voice translation | SeamlessM4T v2                | Modular pipeline         |
 | Noise suppression                     | RNNoise                       | DeepFilterNet            |
 | Echo cancellation                     | WebRTC Audio Processing       | SpeexDSP                 |
+| Meeting summary and key points        | Gemma 4 12B, 4-bit, pending validation | Gemma 4 E4B / Qwen3-8B |
+| Local LLM runtime                     | llama.cpp                     | Ollama                   |
+| Speaker separation                    | pyannote Community-1          | "You" and "Client" labels only |
+
+### **Correction: Bangla speech recognition**
+
+Standard Whisper Large V3 Turbo should not be used for Bangla. On [Mozilla.ai's test](https://huggingface.co/mozilla-ai/whisper-large-v3-turbo-bn) with 9,363 Bangla Common Voice clips, it had a 78.8% word error rate (normalized). After fine-tuning for Bangla, the same model had 11.1%.
+
+This affects both features, because a wrong transcript gives a wrong translation and wrong notes. Two limits still need testing:
+
+- Those clips are short, read-aloud sentences. Real meeting speech will score worse.
+- A Bangla-only model may handle mixed Bangla-English speech poorly. Stage 02 must test this with real meeting recordings.
+
+The fine-tuned model must also be converted to CTranslate2 format to run in Faster-Whisper.
 
 ### **Primary AI model resources**
 
@@ -130,6 +200,14 @@ openreview\.net+1
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | Faster-Whisper         | [GitHub](https://github.com/SYSTRAN/faster-whisper?utm_source=chatgpt.com)                         |
 | Whisper                | [GitHub](https://github.com/openai/whisper?utm_source=chatgpt.com)                                 |
+| Whisper Turbo Bangla   | [Hugging Face](https://huggingface.co/mozilla-ai/whisper-large-v3-turbo-bn)                        |
+| BuzzASR Bengali        | [Hugging Face](https://huggingface.co/BuzzASR/bengali)                                             |
+| Gemma 4 12B            | [Hugging Face](https://huggingface.co/google/gemma-4-12B-it)                                       |
+| Gemma 4 E4B            | [Hugging Face](https://huggingface.co/google/gemma-4-E4B-it)                                       |
+| Qwen3-8B               | [Hugging Face](https://huggingface.co/Qwen/Qwen3-8B)                                               |
+| llama.cpp              | [GitHub](https://github.com/ggml-org/llama.cpp)                                                    |
+| pyannote Community-1   | [Hugging Face](https://huggingface.co/pyannote/speaker-diarization-community-1)                    |
+| BanglaBox              | [Hugging Face](https://huggingface.co/EMTIAZZ/banglabox-bangladeshi-bangla-tts)                    |
 | IndicTrans2            | [GitHub](https://github.com/AI4Bharat/IndicTrans2?utm_source=chatgpt.com)                          |
 | Kokoro-82M             | [Hugging Face](https://huggingface.co/hexgrad/Kokoro-82M?utm_source=chatgpt.com)                   |
 | Silero VAD             | [GitHub](https://github.com/snakers4/silero-vad?utm_source=chatgpt.com)                            |
@@ -139,7 +217,15 @@ openreview\.net+1
 | NLLB-200               | [Hugging Face](https://huggingface.co/facebook/nllb-200-distilled-600M?utm_source=chatgpt.com)     |
 | SeamlessM4T v2         | [Hugging Face](https://huggingface.co/facebook/seamless-m4t-v2-large?utm_source=chatgpt.com)       |
 
-NLLB-200 and SeamlessM4T should remain experimental alternatives because of their noncommercial licensing restrictions. BanglaBox must be validated for licensing, natural Bangladeshi pronunciation and inference speed before final adoption.
+NLLB-200 and SeamlessM4T should remain experimental alternatives because of their noncommercial licensing restrictions. BanglaBox is listed under the MIT license, but it is a very new model and must be validated for natural Bangladeshi pronunciation and inference speed before final adoption.
+
+License notes for the meeting notes models, from their model cards in December 2026:
+
+- Gemma 4 and Qwen3-8B use Apache 2.0.
+- pyannote Community-1 uses CC-BY-4.0, so the application must credit it.
+- pyannote, IndicTrans2 and IndicF5 are gated on Hugging Face: a user must accept terms before downloading. The model manager needs a sign-in step, or the project must confirm that it may host its own copies.
+
+No published result found so far compares these LLMs on Bangla meeting summaries. The choice depends on the project's own test in stage 02.
 
 ## **4. Complete functional requirements**
 
@@ -284,6 +370,85 @@ The application should have a dedicated model management system supporting:
 
 Models should be independently replaceable without requiring an application update.
 
+### **4.8. Automatic meeting notes**
+
+**Capture**
+
+- Start notes manually, or automatically with every session if the user enables it.
+- Capture both sides separately: the microphone is "You" and the meeting audio is "Client".
+- When several people speak on the client side, separate them as Speaker 1, Speaker 2 and so on. The user can rename them, and the new name applies throughout the notes.
+- Capture original speech, never the translated voice, so nothing appears twice.
+- Pause and resume, and a hotkey to mark an important moment.
+- Import an existing audio file and produce the same notes.
+
+**What the notes contain**
+
+| Section          | Content                                                        |
+| ---------------- | -------------------------------------------------------------- |
+| Overview         | Title, date, duration, participants and a 3–5 sentence summary |
+| Key points       | Main points, grouped by topic                                  |
+| Decisions        | What was agreed and who agreed                                 |
+| Action items     | Task, owner and deadline                                       |
+| Important values | Prices, dates, quantities and delivery commitments             |
+| Open questions   | Questions raised but not answered                              |
+| Risks            | Concerns, objections and blockers                              |
+| Next steps       | Follow-up meeting and agreed next actions                      |
+| Full transcript  | Timestamps, speakers, original text and any translation        |
+
+Empty sections are hidden. A missing owner or deadline is shown as "Not specified" and is never guessed.
+
+**Configuration**
+
+| Setting          | Options                                                     | Default         |
+| ---------------- | ----------------------------------------------------------- | --------------- |
+| Notes language   | Bangla / English / Both / Same as the meeting               | Bangla          |
+| Detail level     | Short / Standard / Detailed                                 | Standard        |
+| Template         | General / Client call / Sales / Project update / Interview / Custom | General |
+| Summary timing   | After the meeting / Also update during the meeting          | After the meeting |
+| Keep audio       | Never / Until notes are ready / Keep                        | Never           |
+| Keep transcripts | Until deleted / 30 days / 90 days                           | Until deleted   |
+
+The notes language is independent of the spoken and translation languages. It can be changed after the meeting, and the notes are then regenerated.
+
+**How notes are produced**
+
+1. When the meeting ends, unload the translation and voice models to free GPU memory.
+2. Label the client-side speakers if this is enabled. This needs audio, so "Keep audio" must be at least "Until notes are ready".
+3. Split the transcript by topic into sections that fit the model's context.
+4. Extract facts from each section as structured JSON, with the transcript segment IDs that support each fact.
+5. Merge the sections, remove duplicates and let later statements override earlier ones. For example, a final price replaces the first offer.
+6. Check the result against the transcript.
+7. Write the notes in the selected language from the checked facts. Bangla and English versions use the same facts, so they cannot disagree on a price or date.
+
+**Accuracy rules**
+
+- Every key point, decision, action item and value links to its transcript segments. Clicking it opens that moment.
+- An item without a supporting segment is removed.
+- Every number, price and date must appear in the supporting segments. Otherwise it is marked "Please check".
+- Low-confidence transcript text is highlighted.
+- The custom dictionary applies, so names such as Degird and Cliedesk stay unchanged.
+- The user can edit everything. Regenerating never overwrites edits without asking.
+
+**Sharing**
+
+Copy or export notes as Markdown, DOCX, PDF, TXT or JSON. PDF and DOCX must render Bangla conjuncts correctly. Sharing is always a manual action, and the application sends nothing by itself.
+
+### **4.9. Meeting library**
+
+- List all saved meetings with title, date, participants, duration and tags.
+- Search notes and transcripts in Bangla and English across all meetings.
+- Show open action items from all meetings in one list, with a done status.
+- Group meetings by client or project.
+- Delete one meeting or everything, including its transcript, notes and audio.
+
+### **4.10. Recording consent and privacy**
+
+- Show a clear indicator whenever notes are being taken.
+- Before the first notes session, remind the user to tell participants and get their consent. Recording and transcription laws differ by country.
+- Offer a short announcement in Bangla or English that the user can read out or paste into the chat.
+- Turning on notes for a session saves that session's transcript. Sessions without notes follow the normal history setting, which is off by default.
+- Transcripts, notes and any audio stay on the computer.
+
 ## **5. Desktop application UI structure**
 
 **AI Voice Translator**
@@ -291,6 +456,10 @@ Models should be independently replaceable without requiring an application upda
 Dashboard
 
 Live Session
+
+Meeting Notes
+
+Action Items
 
 History
 
@@ -340,6 +509,14 @@ Virtual audio devices
 
 Start translation session
 
+**Meeting notes screen**
+
+- Left: the meeting list with search and filters.
+- Center: the notes, with a Bangla / English switch, an edit mode and export.
+- Right: the transcript, which scrolls to the supporting moment when a note is clicked.
+
+The dashboard's start button offers the three session modes: Translate, Notes, or both. During a session, a notes status shows recording, paused or off. After it, a progress bar shows the notes being written.
+
 The interface should follow a modern SaaS-style desktop design with a full sidebar, light and dark themes, responsive layouts, system tray controls and configurable keyboard shortcuts.
 
 ## **6. Backend architecture**
@@ -357,6 +534,14 @@ The backend will be a custom Python AI orchestration engine running as a local b
 | Translation Engine   | Translate text                             |
 | TTS Engine           | Generate translated speech                 |
 | Context Manager      | Maintain recent conversation context       |
+| Event Bus            | Deliver transcript events to every module  |
+| Notes Engine         | Extract facts and write meeting notes      |
+| Fact Checker         | Verify notes against the transcript        |
+| Speaker Engine       | Separate and label client-side speakers    |
+| LLM Engine           | Load and run the local language model      |
+| Job Queue            | Run and resume background work             |
+| Search Engine        | Search transcripts and notes               |
+| Export Engine        | Create Markdown, DOCX, PDF, TXT and JSON   |
 | Dictionary Engine    | Protect terminology and important values   |
 | Queue Manager        | Manage simultaneous processing             |
 | Model Manager        | Install and load local AI models           |
@@ -387,6 +572,12 @@ Use [VB-CABLE](https://vb-audio.com/Cable/?utm_source=chatgpt.com) or another co
 | Physical headphones | Play translated Bangla voice |
 
 Two independent cable pairs or an equivalent routing configuration are required. The availability and licensing of additional virtual cables must be checked.
+
+### **Notes only: no virtual device**
+
+Capture the physical microphone and the normal speaker output through WASAPI loopback. The user joins the meeting as usual, and nothing about the meeting's audio changes.
+
+If the user listens through speakers instead of headphones, the microphone also picks up the client. Echo cancellation must remove this, or the client's words will appear twice in the transcript.
 
 ### **Phase 2: Native virtual audio driver**
 
@@ -453,6 +644,24 @@ Performance optimization techniques:
 - Prevent stale audio from accumulating during long conversations.
 - Implement adaptive buffering based on available hardware.
 
+### **GPU memory plan for meeting notes**
+
+The RTX 3080 has 10 GB or 12 GB of memory, depending on the version. By estimate, Gemma 4 12B at 4-bit needs about 7–8 GB plus working memory, so it cannot be loaded together with the live translation models.
+
+| Phase                    | Loaded on the GPU                        |
+| ------------------------ | ---------------------------------------- |
+| Live translation         | Speech recognition, translation, voice   |
+| Notes only, live         | Speech recognition                       |
+| After the meeting        | Speaker separation, then the LLM         |
+
+- Notes during live translation only save transcript text, so they add almost no GPU load.
+- "Also update during the meeting" is available in Notes only mode, using the smaller Gemma 4 E4B if the memory test passes.
+- If a new session starts while notes are being written, the job pauses and resumes later. Live work always has priority.
+- Computers with less GPU memory use the smaller model or a slower CPU run.
+- Supporting both English and Bangla recognition may require two speech models in memory. Stage 02 must measure this.
+
+Initial target: notes ready within 5 minutes after a 60-minute meeting on the RTX 3080. This is a goal, not a measured result.
+
 Your RTX 3080 should be the primary development and benchmarking environment. Actual latency must be measured with both translation pipelines running simultaneously.
 
 ## **9. Local database architecture**
@@ -472,8 +681,23 @@ Use SQLite with versioned database migrations.
 | `dictionary_entries`  | Custom terminology               |
 | `performance_metrics` | Latency and resource metrics     |
 | `diagnostic_logs`     | Local error logs                 |
+| `transcript_segments` | Timed text with speaker, language and confidence |
+| `speakers`            | Speaker labels and names per session |
+| `meeting_notes`       | Notes per session, language and version |
+| `note_items`          | Key points, decisions, values, questions and risks |
+| `action_items`        | Task, owner, deadline and status |
+| `note_evidence`       | Links from each item to transcript segments |
+| `note_templates`      | Built-in and custom templates    |
+| `projects`            | Clients and projects for grouping |
+| `jobs`                | Background jobs and progress     |
 
-Conversation history should be disabled by default or explicitly enabled by the user. Raw meeting audio should not be permanently stored by default.
+`transcript_segments` stores each spoken segment once. `transcripts` holds the translated messages and refers to those segments.
+
+Use SQLite FTS5 for search. Its default tokenizer splits Bangla words at vowel signs, so configure it to keep combining marks or use the trigram tokenizer, and test it with real Bangla words.
+
+Save segments during the meeting, not at the end, so a crash loses only the last few seconds.
+
+Conversation history should be disabled by default or explicitly enabled by the user. Turning on meeting notes counts as enabling it for that session only. Raw meeting audio should not be permanently stored by default.
 
 ## **10. Recommended project directory structure**
 
@@ -502,10 +726,20 @@ local-ai-translator/
 │   │   ├── asr/
 │   │   ├── translation/
 │   │   ├── language/
-│   │   └── tts/
+│   │   ├── tts/
+│   │   ├── diarization/
+│   │   └── llm/
 │   ├── pipelines/
 │   │   ├── incoming/
 │   │   └── outgoing/
+│   ├── events/
+│   ├── notes/
+│   │   ├── extraction/
+│   │   ├── verification/
+│   │   ├── templates/
+│   │   └── export/
+│   ├── jobs/
+│   ├── search/
 │   ├── models/
 │   ├── sessions/
 │   ├── dictionary/
@@ -541,7 +775,7 @@ Connect Google Meet to two virtual audio paths. Verify that incoming audio can b
 02
 
 **Local AI model benchmarking**\
-Test Faster-Whisper, IndicTrans2, Kokoro and candidate Bangla TTS models. Measure accuracy, speed, GPU memory and licensing suitability.
+Test Faster-Whisper, IndicTrans2, Kokoro and candidate Bangla TTS models. Measure accuracy, speed, GPU memory and licensing suitability. Compare Bangla speech models on real, mixed-language meeting speech, and compare local LLMs on Bangla and English meeting summaries.
 
 03
 
@@ -551,32 +785,39 @@ Implement English-to-Bangla speech translation and Bangla-to-English speech tran
 04
 
 **Bidirectional real-time engine**\
-Run both pipelines concurrently. Implement streaming, queues, interruption handling, echo prevention and automatic language detection.
+Run both pipelines concurrently on the shared transcript event stream. Implement streaming, queues, interruption handling, echo prevention and automatic language detection.
 
 05
 
-**Desktop application**\
-Build the Electron dashboard, settings, session controls, model manager, device manager and live transcript.
+**Meeting notes engine**\
+Build Notes only capture, transcript storage, the job queue, fact extraction, fact checking and Bangla and English notes. Test it from the command line with recorded meetings before building the interface.
 
 06
 
-**Professional meeting features**\
-Implement custom dictionaries, translation profiles, keyboard shortcuts, original audio monitoring and session export.
+**Desktop application**\
+Build the Electron dashboard, settings, session controls, model manager, device manager, live transcript and meeting notes screen.
 
 07
+
+**Professional meeting features**\
+Implement custom dictionaries, translation profiles, keyboard shortcuts, original audio monitoring, session export, speaker separation, notes templates, the meeting library and action item tracking.
+
+08
 
 **Performance and reliability**\
 Optimize latency, GPU usage, memory, audio quality, crash recovery and long-duration meeting stability.
 
-08
+09
 
 **Production packaging**\
 Build the Windows installer, package the Python runtime, verify model downloads and integrate audio driver setup.
 
-09
+10
 
 **Advanced expansion**\
 Develop a branded virtual audio driver, macOS support, additional languages and optional consent-based voice cloning.
+
+Stage 05 depends on stage 02 and on speech recognition from stage 03, but not on bidirectional translation. If stage 04 is delayed by audio routing or latency problems, build stage 05 first. Notes only can then be released as a useful product on its own.
 
 ## **12. Testing and acceptance criteria**
 
@@ -600,6 +841,41 @@ Before considering the application production-ready, it must pass the following 
 | Installation              | Works without requiring manual Python installation               |
 | Commercial licensing      | All production models and dependencies approved                  |
 
+### **Meeting notes tests**
+
+Use at least 20 consented or scripted meetings in Bangla, English and mixed speech, each with notes written by a person for comparison. The percentages are starting targets, to be adjusted after stage 02.
+
+| Test                      | Acceptance criteria                                              |
+| ------------------------- | ---------------------------------------------------------------- |
+| Notes only mode           | Works with no virtual audio device installed                     |
+| Notes language            | Bangla, English and Both each work for any meeting language      |
+| Decisions and actions     | At least 90% of those in the reference notes are found           |
+| Invented information      | No unsupported decision, price, date or commitment               |
+| Values                    | Every price and date matches the transcript or is marked         |
+| Language consistency      | Bangla and English notes contain the same facts                  |
+| Bangla quality            | A native speaker rates the notes clear and natural               |
+| Speaker labels            | "You" and "Client" are not mixed up, including without headphones |
+| Effect on translation     | Turning on notes does not measurably increase latency            |
+| Long meeting              | A 3-hour meeting produces complete notes                         |
+| Processing time           | About 5 minutes for a 60-minute meeting on the RTX 3080          |
+| Crash recovery            | Transcript is kept, and unfinished notes resume after restart    |
+| Search                    | Finds Bangla words containing vowel signs and conjuncts          |
+| Deletion                  | Deleting a meeting removes its transcript, notes and audio       |
+
+## **13. Later features**
+
+These are not part of the current build.
+
+| Feature                  | Status                                                        |
+| ------------------------ | ------------------------------------------------------------- |
+| AI meeting agent         | Planned in [MeetSync-B2-Meeting-Agent.md](MeetSync-B2-Meeting-Agent.md) |
+| Ask questions across past meetings | Idea; can share the B2 knowledge search             |
+| Calendar connection      | Idea; automatic titles and participants                       |
+| Task tool connection     | Idea; send action items to tools the user chooses             |
+
+The current build prepares for them only through the event stream, model adapters, job queue and stored transcripts.
+
+
 # **Final technology stack summary**
 
 This is the complete technology stack I would choose for the project.
@@ -622,7 +898,12 @@ This is the complete technology stack I would choose for the project.
 | Virtual audio prototyping       | VB-CABLE                             |
 | Production virtual audio driver | C++ + WDK + SysVAD                   |
 | Voice activity detection        | **Silero VAD**                       |
-| Speech recognition              | **Faster-Whisper Large V3 Turbo**    |
+| English speech recognition      | **Faster-Whisper Large V3 Turbo**    |
+| Bangla speech recognition       | **Whisper Turbo fine-tuned for Bangla, subject to validation** |
+| Meeting notes LLM               | **Gemma 4 12B, subject to validation** |
+| LLM runtime                     | llama.cpp                            |
+| Speaker separation              | pyannote Community-1                 |
+| Full-text search                | SQLite FTS5                          |
 | Language detection              | Whisper                              |
 | Primary translation             | **IndicTrans2 Distilled**            |
 | English TTS                     | **Kokoro-82M**                       |
@@ -661,7 +942,7 @@ Noise suppression
 
 Voice activity detection
 
-**Faster-Whisper Large V3 Turbo**
+**Faster-Whisper with English and Bangla models**
 
 Speech recognition + language detection
 
@@ -681,6 +962,10 @@ Bangla voice
 
 Physical headphones or virtual microphone
 
+**Meeting notes, after the meeting**
+
+Saved transcript → pyannote speaker labels → Gemma 4 → Fact checks → Bangla or English notes
+
 ## **Final project decisions**
 
 | Decision                              | Selection                             |
@@ -693,6 +978,10 @@ Physical headphones or virtual microphone
 | Local AI processing                   | Yes                                   |
 | GPU acceleration                      | Yes                                   |
 | Bidirectional translation             | Yes                                   |
+| Automatic meeting notes               | Yes, in this plan                     |
+| Notes language                        | Bangla, English or both               |
+| Notes without translation             | Yes                                   |
+| AI meeting agent                      | Later, in the B2 plan                 |
 | Automatic language detection          | Yes                                   |
 | Manual language configuration         | Yes                                   |
 | Universal meeting application support | Yes, where audio routing is supported |
@@ -703,4 +992,6 @@ Physical headphones or virtual microphone
 
 Once we successfully demonstrate a real Google Meet conversation in which you speak Bangla and your client hears English, while your client speaks English and you hear Bangla, the core project is validated.
 
-The remaining work will be optimization, reliability, user experience and production packaging. The main unresolved decisions are the final Bangla TTS model, measured real-time latency and virtual audio driver licensing and distribution.
+The meeting notes feature is validated when a real client call in mixed Bangla and English produces correct Bangla and English notes, with every decision, price and deadline traceable to the transcript.
+
+The remaining work will be optimization, reliability, user experience and production packaging. The main unresolved decisions are the Bangla speech recognition model, the meeting notes LLM, the final Bangla TTS model, measured real-time latency and virtual audio driver licensing and distribution.
