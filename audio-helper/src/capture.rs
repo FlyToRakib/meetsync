@@ -1,7 +1,7 @@
 //! Turn captured sound into 16 kHz frames for the engine, and report levels.
 
 use std::io::{self, Write};
-use std::net::TcpStream;
+use std::net::{Shutdown, TcpStream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use rtrb::Consumer;
 
 use crate::input::Source;
+use crate::playback::{self, Queue, Voices};
 use crate::protocol::Engine;
 use crate::resample::Resampler;
 
@@ -61,10 +62,19 @@ pub struct Sender {
 }
 
 impl Sender {
-    pub fn connect(engine: &Engine, on_lost: impl Fn(String) + Send + 'static) -> io::Result<Self> {
+    pub fn connect(
+        engine: &Engine,
+        voices: Voices,
+        on_lost: impl Fn(String) + Send + 'static,
+    ) -> io::Result<Self> {
         let mut socket = TcpStream::connect(("127.0.0.1", engine.port))?;
         socket.set_nodelay(true)?;
         writeln!(socket, "{}", engine.token)?;
+        let incoming = socket.try_clone()?;
+        thread::spawn(move || {
+            // The sending side reports a lost connection.
+            let _ = playback::receive(incoming, &voices);
+        });
         let (frames, queue): (_, Receiver<Vec<u8>>) = sync_channel(QUEUED_FRAMES);
         thread::spawn(move || {
             for frame in queue {
@@ -73,6 +83,8 @@ impl Sender {
                     return;
                 }
             }
+            // The other thread also holds the socket, so closing it needs to be explicit.
+            let _ = socket.shutdown(Shutdown::Both);
         });
         Ok(Self { frames })
     }
@@ -105,6 +117,7 @@ impl Worker {
         started: Instant,
         peak: Peak,
         sender: Option<&Sender>,
+        copy: Option<Queue>,
     ) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = stop.clone();
@@ -115,7 +128,10 @@ impl Worker {
             _keep,
         } = source;
         let thread = thread::spawn(move || {
-            run(channel, samples, rate, started, &peak, frames, &stopped);
+            let mut copy = copy.map(|queue| (Resampler::new(rate, queue.rate), queue));
+            run(
+                channel, samples, rate, started, &peak, frames, &mut copy, &stopped,
+            );
         });
         Self {
             stop,
@@ -125,6 +141,7 @@ impl Worker {
     }
 }
 
+#[expect(clippy::too_many_arguments)]
 fn run(
     channel: Channel,
     mut samples: Consumer<f32>,
@@ -132,6 +149,7 @@ fn run(
     started: Instant,
     peak: &Peak,
     frames: Option<SyncSender<Vec<u8>>>,
+    copy: &mut Option<(Resampler, Queue)>,
     stop: &AtomicBool,
 ) {
     let mut resampler = Resampler::new(rate, RATE);
@@ -151,6 +169,11 @@ fn run(
                 .iter()
                 .fold(0.0, |peak, sample| peak.max(sample.abs())),
         );
+        if let Some((resampler, queue)) = copy {
+            let mut voice = Vec::new();
+            resampler.process(&input, &mut voice);
+            queue.push(&voice);
+        }
         let Some(frames) = &frames else { continue };
         resampler.process(&input, &mut output);
         // The last sample waiting here was heard just now.
@@ -192,7 +215,7 @@ mod tests {
             port: listener.local_addr().unwrap().port(),
             token: "secret".into(),
         };
-        let sender = Sender::connect(&engine, |_| {}).unwrap();
+        let sender = Sender::connect(&engine, Voices::default(), |_| {}).unwrap();
         let (mut producer, samples) = RingBuffer::new(48_000);
         for _ in 0..48_000 {
             producer.push(0.5).unwrap();
@@ -209,6 +232,7 @@ mod tests {
             Instant::now(),
             peak.clone(),
             Some(&sender),
+            None,
         );
 
         let mut socket = BufReader::new(listener.accept().unwrap().0);

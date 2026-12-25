@@ -10,6 +10,23 @@ pub struct Engine {
     pub token: String,
 }
 
+/// Without a device, the system default is used.
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UserOutput {
+    pub device: Option<String>,
+}
+
+/// What the client hears.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    #[default]
+    Real,
+    Ai,
+    Muted,
+}
+
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(tag = "cmd", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Command {
@@ -20,6 +37,18 @@ pub enum Command {
         microphone: Option<String>,
         meeting: bool,
         engine: Option<Engine>,
+        /// The virtual microphone that the meeting app listens to.
+        #[serde(default)]
+        client_output: Option<String>,
+        /// Play translated voices to the user.
+        #[serde(default)]
+        user_output: Option<UserOutput>,
+        #[serde(default)]
+        mode: Mode,
+    },
+    /// Change what the client hears.
+    SetMode {
+        mode: Mode,
     },
     Stop,
 }
@@ -42,12 +71,27 @@ pub struct Device {
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
-    Ready { version: &'static str },
-    Devices { devices: Vec<Device> },
-    Levels { microphone: f32, meeting: f32 },
+    Ready {
+        version: &'static str,
+    },
+    Devices {
+        devices: Vec<Device>,
+    },
+    Levels {
+        microphone: f32,
+        meeting: f32,
+    },
+    /// Whether a voice is playing to the client or to the user.
+    Speaking {
+        client: bool,
+        user: bool,
+    },
     Started,
     Stopped,
-    Error { code: ErrorCode, detail: String },
+    Error {
+        code: ErrorCode,
+        detail: String,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -60,6 +104,8 @@ pub enum ErrorCode {
     MicrophoneLost,
     MeetingAudioUnavailable,
     EngineUnavailable,
+    ClientOutputUnavailable,
+    UserOutputUnavailable,
 }
 
 #[cfg(test)]
@@ -84,7 +130,10 @@ mod tests {
                 engine: Some(Engine {
                     port: 9,
                     token: "t".into()
-                })
+                }),
+                client_output: None,
+                user_output: None,
+                mode: Mode::Real,
             }
         );
         assert!(parse(r#"{"cmd":"format_disk"}"#).is_err());
