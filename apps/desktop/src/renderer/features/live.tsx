@@ -206,8 +206,10 @@ export function Live({ live, onEnded }: { live: LiveSession; onEnded: (id: numbe
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-border bg-surface px-8 py-4">
         <Timer since={live.startedAt} />
         <ClientHears live={live} />
-        <div className="flex w-64 flex-col gap-1.5">
+        <div className="grid w-64 grid-cols-[auto_1fr] items-center gap-x-3 text-muted">
+          <span aria-hidden>{t('live.you')}</span>
           <LevelBar source="microphone" label={t('microphone.level')} />
+          <span aria-hidden>{t('live.client')}</span>
           <LevelBar source="meeting" label={t('live.meetingLevel')} />
         </div>
       </header>
