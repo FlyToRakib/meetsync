@@ -12,7 +12,9 @@ from pathlib import Path
 import uvicorn
 
 from meetsync.api.app import create_app
+from meetsync.models.downloads import ModelLibrary
 from meetsync.models.hardware import detect
+from meetsync.service import Service
 from meetsync.storage.database import MigrationError, open_database
 
 log = logging.getLogger("meetsync")
@@ -31,6 +33,7 @@ def stop_with_parent(server: uvicorn.Server) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="meetsync")
     parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument("--models-dir", type=Path)
     parser.add_argument("--origin", action="append", required=True)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, stream=sys.stderr)
@@ -50,7 +53,8 @@ def main() -> int:
 
     listener = socket.socket()
     listener.bind(("127.0.0.1", 0))
-    app = create_app(token, frozenset(args.origin), detect())
+    service = Service(database, ModelLibrary(args.models_dir or args.data_dir / "models"), detect())
+    app = create_app(token, frozenset(args.origin), service)
     server = uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False))
     threading.Thread(target=stop_with_parent, args=(server,), daemon=True).start()
     # The socket already accepts connections once uvicorn starts listening.

@@ -3,7 +3,7 @@
 import unicodedata
 from difflib import SequenceMatcher
 
-from meetsync.storage.store import Segment
+from meetsync.api.messages import Segment
 
 NEARBY_MS = 3_000
 SIMILAR = 0.75

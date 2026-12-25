@@ -1,11 +1,157 @@
 {
   "$defs": {
+    "ActionDone": {
+      "additionalProperties": false,
+      "properties": {
+        "done": {
+          "title": "Done",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "done"
+      ],
+      "title": "ActionDone",
+      "type": "object"
+    },
+    "ActionItem": {
+      "additionalProperties": false,
+      "properties": {
+        "bangla": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bangla"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deadline"
+        },
+        "done": {
+          "title": "Done",
+          "type": "boolean"
+        },
+        "english": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "English"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "meeting_id": {
+          "title": "Meeting Id",
+          "type": "integer"
+        },
+        "meeting_title": {
+          "title": "Meeting Title",
+          "type": "string"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Owner"
+        }
+      },
+      "required": [
+        "id",
+        "meeting_id",
+        "meeting_title",
+        "bangla",
+        "english",
+        "owner",
+        "deadline",
+        "done"
+      ],
+      "title": "ActionItem",
+      "type": "object"
+    },
+    "DownloadProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code"
+        },
+        "done": {
+          "title": "Done",
+          "type": "integer"
+        },
+        "feature": {
+          "enum": [
+            "notes",
+            "better_english",
+            "translation"
+          ],
+          "title": "Feature",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "running",
+            "finished",
+            "cancelled",
+            "failed"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "type": {
+          "const": "download_progress",
+          "default": "download_progress",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "feature",
+        "done",
+        "total",
+        "state"
+      ],
+      "title": "DownloadProgress",
+      "type": "object"
+    },
     "EngineReady": {
       "additionalProperties": false,
       "properties": {
-        "status": {
-          "$ref": "#/$defs/EngineStatus"
-        },
         "type": {
           "const": "engine_ready",
           "default": "engine_ready",
@@ -13,15 +159,19 @@
           "type": "string"
         }
       },
-      "required": [
-        "status"
-      ],
       "title": "EngineReady",
       "type": "object"
     },
     "EngineStatus": {
       "additionalProperties": false,
       "properties": {
+        "features": {
+          "items": {
+            "$ref": "#/$defs/FeatureStatus"
+          },
+          "title": "Features",
+          "type": "array"
+        },
         "hardware": {
           "$ref": "#/$defs/Hardware"
         },
@@ -32,7 +182,8 @@
       },
       "required": [
         "version",
-        "hardware"
+        "hardware",
+        "features"
       ],
       "title": "EngineStatus",
       "type": "object"
@@ -43,8 +194,14 @@
         "body": {
           "discriminator": {
             "mapping": {
+              "download_progress": "#/$defs/DownloadProgress",
               "engine_ready": "#/$defs/EngineReady",
-              "resync_required": "#/$defs/ResyncRequired"
+              "meeting_changed": "#/$defs/MeetingChanged",
+              "notes_progress": "#/$defs/NotesProgress",
+              "resync_required": "#/$defs/ResyncRequired",
+              "segment_added": "#/$defs/SegmentAdded",
+              "session_behind": "#/$defs/SessionBehind",
+              "status_changed": "#/$defs/StatusChanged"
             },
             "propertyName": "type"
           },
@@ -54,6 +211,24 @@
             },
             {
               "$ref": "#/$defs/ResyncRequired"
+            },
+            {
+              "$ref": "#/$defs/StatusChanged"
+            },
+            {
+              "$ref": "#/$defs/DownloadProgress"
+            },
+            {
+              "$ref": "#/$defs/SegmentAdded"
+            },
+            {
+              "$ref": "#/$defs/MeetingChanged"
+            },
+            {
+              "$ref": "#/$defs/SessionBehind"
+            },
+            {
+              "$ref": "#/$defs/NotesProgress"
             }
           ],
           "title": "Body"
@@ -69,6 +244,54 @@
         "body"
       ],
       "title": "Event",
+      "type": "object"
+    },
+    "Failure": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Failure",
+      "type": "object"
+    },
+    "FeatureStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "download_size": {
+          "title": "Download Size",
+          "type": "integer"
+        },
+        "feature": {
+          "enum": [
+            "notes",
+            "better_english",
+            "translation"
+          ],
+          "title": "Feature",
+          "type": "string"
+        },
+        "installed": {
+          "title": "Installed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "feature",
+        "installed",
+        "download_size",
+        "available"
+      ],
+      "title": "FeatureStatus",
       "type": "object"
     },
     "Hardware": {
@@ -179,6 +402,317 @@
       "title": "Hello",
       "type": "object"
     },
+    "Meeting": {
+      "additionalProperties": false,
+      "properties": {
+        "ended_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ended At"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "notes_language": {
+          "enum": [
+            "bn",
+            "en",
+            "both"
+          ],
+          "title": "Notes Language",
+          "type": "string"
+        },
+        "notes_state": {
+          "enum": [
+            "none",
+            "waiting",
+            "working",
+            "ready",
+            "too_short",
+            "failed"
+          ],
+          "title": "Notes State",
+          "type": "string"
+        },
+        "started_at": {
+          "title": "Started At",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "started_at",
+        "ended_at",
+        "notes_language",
+        "notes_state"
+      ],
+      "title": "Meeting",
+      "type": "object"
+    },
+    "MeetingChanged": {
+      "additionalProperties": false,
+      "properties": {
+        "meeting": {
+          "$ref": "#/$defs/Meeting"
+        },
+        "type": {
+          "const": "meeting_changed",
+          "default": "meeting_changed",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting"
+      ],
+      "title": "MeetingChanged",
+      "type": "object"
+    },
+    "MeetingDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "bangla_notes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Notes"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "english_notes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Notes"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meeting": {
+          "$ref": "#/$defs/Meeting"
+        },
+        "segments": {
+          "items": {
+            "$ref": "#/$defs/Segment"
+          },
+          "title": "Segments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "meeting",
+        "segments",
+        "bangla_notes",
+        "english_notes"
+      ],
+      "title": "MeetingDetail",
+      "type": "object"
+    },
+    "NoteItem": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "title": "Check",
+          "type": "boolean"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deadline"
+        },
+        "evidence": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "key_point",
+            "decision",
+            "action",
+            "question",
+            "risk",
+            "next_step"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Owner"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "owner",
+        "deadline",
+        "evidence",
+        "check"
+      ],
+      "title": "NoteItem",
+      "type": "object"
+    },
+    "Notes": {
+      "additionalProperties": false,
+      "properties": {
+        "check_summary": {
+          "default": false,
+          "title": "Check Summary",
+          "type": "boolean"
+        },
+        "incomplete": {
+          "title": "Incomplete",
+          "type": "boolean"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/NoteItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "items",
+        "incomplete"
+      ],
+      "title": "Notes",
+      "type": "object"
+    },
+    "NotesProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "done": {
+          "title": "Done",
+          "type": "integer"
+        },
+        "meeting_id": {
+          "title": "Meeting Id",
+          "type": "integer"
+        },
+        "step": {
+          "enum": [
+            "starting",
+            "reading",
+            "checking",
+            "writing"
+          ],
+          "title": "Step",
+          "type": "string"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "type": {
+          "const": "notes_progress",
+          "default": "notes_progress",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "step",
+        "done",
+        "total"
+      ],
+      "title": "NotesProgress",
+      "type": "object"
+    },
+    "Pause": {
+      "additionalProperties": false,
+      "properties": {
+        "paused": {
+          "title": "Paused",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "paused"
+      ],
+      "title": "Pause",
+      "type": "object"
+    },
+    "Rename": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 200,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "Rename",
+      "type": "object"
+    },
+    "RequestNotes": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "enum": [
+            "bn",
+            "en",
+            "both"
+          ],
+          "title": "Language",
+          "type": "string"
+        }
+      },
+      "required": [
+        "language"
+      ],
+      "title": "RequestNotes",
+      "type": "object"
+    },
     "ResyncRequired": {
       "additionalProperties": false,
       "description": "Missed events are no longer available, so the app must reload its state.",
@@ -192,25 +726,305 @@
       },
       "title": "ResyncRequired",
       "type": "object"
+    },
+    "RunningSession": {
+      "additionalProperties": false,
+      "properties": {
+        "meeting": {
+          "$ref": "#/$defs/Meeting"
+        },
+        "paused": {
+          "title": "Paused",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "meeting",
+        "paused"
+      ],
+      "title": "RunningSession",
+      "type": "object"
+    },
+    "SearchResult": {
+      "additionalProperties": false,
+      "properties": {
+        "meeting": {
+          "$ref": "#/$defs/Meeting"
+        },
+        "segment": {
+          "$ref": "#/$defs/Segment"
+        }
+      },
+      "required": [
+        "meeting",
+        "segment"
+      ],
+      "title": "SearchResult",
+      "type": "object"
+    },
+    "Segment": {
+      "additionalProperties": false,
+      "description": "One sentence that was said.",
+      "properties": {
+        "channel": {
+          "enum": [
+            "microphone",
+            "meeting"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "confidence": {
+          "title": "Confidence",
+          "type": "number"
+        },
+        "end_ms": {
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "language": {
+          "enum": [
+            "bn",
+            "en"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "other_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Other Text"
+        },
+        "start_ms": {
+          "title": "Start Ms",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "channel",
+        "start_ms",
+        "end_ms",
+        "language",
+        "text",
+        "other_text",
+        "confidence"
+      ],
+      "title": "Segment",
+      "type": "object"
+    },
+    "SegmentAdded": {
+      "additionalProperties": false,
+      "properties": {
+        "meeting_id": {
+          "title": "Meeting Id",
+          "type": "integer"
+        },
+        "segment": {
+          "$ref": "#/$defs/Segment"
+        },
+        "type": {
+          "const": "segment_added",
+          "default": "segment_added",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "segment"
+      ],
+      "title": "SegmentAdded",
+      "type": "object"
+    },
+    "Session": {
+      "additionalProperties": false,
+      "description": "What the audio helper needs to send its sound to the engine.",
+      "properties": {
+        "audio_port": {
+          "title": "Audio Port",
+          "type": "integer"
+        },
+        "audio_token": {
+          "title": "Audio Token",
+          "type": "string"
+        },
+        "meeting": {
+          "$ref": "#/$defs/Meeting"
+        }
+      },
+      "required": [
+        "meeting",
+        "audio_port",
+        "audio_token"
+      ],
+      "title": "Session",
+      "type": "object"
+    },
+    "SessionBehind": {
+      "additionalProperties": false,
+      "description": "Recognition is slower than the conversation. Nothing is lost.",
+      "properties": {
+        "behind": {
+          "title": "Behind",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "session_behind",
+          "default": "session_behind",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "behind"
+      ],
+      "title": "SessionBehind",
+      "type": "object"
+    },
+    "StartSession": {
+      "additionalProperties": false,
+      "properties": {
+        "notes": {
+          "default": true,
+          "title": "Notes",
+          "type": "boolean"
+        },
+        "notes_language": {
+          "default": "bn",
+          "enum": [
+            "bn",
+            "en",
+            "both"
+          ],
+          "title": "Notes Language",
+          "type": "string"
+        },
+        "resume": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resume"
+        }
+      },
+      "title": "StartSession",
+      "type": "object"
+    },
+    "StatusChanged": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "status_changed",
+          "default": "status_changed",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "StatusChanged",
+      "type": "object"
+    },
+    "Term": {
+      "additionalProperties": false,
+      "properties": {
+        "term": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        }
+      },
+      "required": [
+        "term"
+      ],
+      "title": "Term",
+      "type": "object"
     }
   },
   "additionalProperties": false,
   "description": "Root used only to generate one schema file.",
   "properties": {
+    "action": {
+      "$ref": "#/$defs/ActionItem"
+    },
+    "action_done": {
+      "$ref": "#/$defs/ActionDone"
+    },
+    "detail": {
+      "$ref": "#/$defs/MeetingDetail"
+    },
     "event": {
       "$ref": "#/$defs/Event"
+    },
+    "failure": {
+      "$ref": "#/$defs/Failure"
     },
     "hello": {
       "$ref": "#/$defs/Hello"
     },
+    "pause": {
+      "$ref": "#/$defs/Pause"
+    },
+    "rename": {
+      "$ref": "#/$defs/Rename"
+    },
+    "request_notes": {
+      "$ref": "#/$defs/RequestNotes"
+    },
+    "running": {
+      "$ref": "#/$defs/RunningSession"
+    },
+    "search": {
+      "$ref": "#/$defs/SearchResult"
+    },
+    "session": {
+      "$ref": "#/$defs/Session"
+    },
+    "start": {
+      "$ref": "#/$defs/StartSession"
+    },
     "status": {
       "$ref": "#/$defs/EngineStatus"
+    },
+    "term": {
+      "$ref": "#/$defs/Term"
     }
   },
   "required": [
     "status",
     "hello",
-    "event"
+    "event",
+    "detail",
+    "action",
+    "search",
+    "start",
+    "session",
+    "running",
+    "failure",
+    "term",
+    "rename",
+    "request_notes",
+    "pause",
+    "action_done"
   ],
   "title": "Contracts",
   "type": "object"

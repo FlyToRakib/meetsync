@@ -2,14 +2,16 @@
 
 import asyncio
 import logging
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
+from meetsync.api.messages import Channel, Meeting, Segment
 from meetsync.session.echo import is_echo
 from meetsync.speech.detector import Audio, Detector
 from meetsync.speech.recognizer import Language, Recognized, Recognizer
 from meetsync.speech.segmenter import Segmenter, Utterance
-from meetsync.storage.store import Channel, Meeting, Segment, Store
+from meetsync.storage.store import Store
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +31,7 @@ class LiveMeeting:
         on_segment: Callable[[Segment], None],
         on_backlog: Callable[[bool], None],
         languages: dict[Channel, Language | None] | None = None,
+        offset_ms: int = 0,
     ) -> None:
         self.meeting = meeting
         self.paused = False
@@ -43,6 +46,9 @@ class LiveMeeting:
         }
         self._queue: asyncio.Queue[tuple[Channel, Utterance] | None] = asyncio.Queue()
         self._waiting_ms = 0
+        # The helper counts from zero each time it connects.
+        self._started = time.monotonic() - offset_ms / 1000
+        self._offset_ms = offset_ms
         self._behind = False
         self._recent: list[Segment] = []
         self._thread = ThreadPoolExecutor(1, "recognition")
@@ -50,7 +56,12 @@ class LiveMeeting:
 
     def add_audio(self, channel: Channel, start_ms: int, audio: Audio) -> None:
         if not self.paused:
-            self._enqueue(channel, self._segmenters[channel].add(start_ms, audio))
+            self._enqueue(channel, self._segmenters[channel].add(self._offset_ms + start_ms, audio))
+
+    def audio_connected(self) -> None:
+        """Keep the meeting's clock running when the helper restarts."""
+        self._flush()
+        self._offset_ms = int((time.monotonic() - self._started) * 1000)
 
     def pause(self, paused: bool) -> None:
         if paused:

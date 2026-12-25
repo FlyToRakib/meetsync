@@ -6,15 +6,22 @@ requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 dependencies = [
   "alembic>=1.16",
+  "ctranslate2>=4.9.5",
   "fastapi>=0.120",
+  "faster-whisper>=1.2.1",
   "numpy>=2",
   "onnxruntime>=1.22",
   "psutil>=7",
   "pydantic>=2.11",
+  "pywhispercpp>=1.5.1",
   "sqlalchemy>=2.0",
   "uvicorn>=0.35",
   "websockets>=15",
 ]
+
+[project.optional-dependencies]
+# Installed only on computers with an NVIDIA card.
+cuda = ["nvidia-cublas-cu12>=12.4,<13", "nvidia-cudnn-cu12>=9,<10"]
 
 [dependency-groups]
 dev = ["httpx2", "pyright>=1.1.400", "pytest>=8", "ruff>=0.12"]
@@ -40,9 +47,11 @@ select = ["A", "ASYNC", "B", "C4", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP",
 [tool.pyright]
 include = ["meetsync", "tests"]
 typeCheckingMode = "strict"
+extraPaths = ["tests"]
 venvPath = "."
 venv = ".venv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 addopts = "-q"

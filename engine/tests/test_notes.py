@@ -48,7 +48,7 @@ def store(tmp_path: Path) -> Store:
     return store
 
 
-def ignore(step: str, done: int, total: int) -> None:
+def ignore(step: writer.Step, done: int, total: int) -> None:
     pass
 
 

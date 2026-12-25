@@ -8,41 +8,15 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, bindparam, text
 from sqlalchemy.types import JSON
 
-NotesState = Literal["none", "waiting", "working", "ready", "failed"]
-NotesLanguage = Literal["bn", "en", "both"]
-Channel = Literal["microphone", "meeting"]
-
-
-class Segment(BaseModel):
-    id: int
-    channel: Channel
-    start_ms: int
-    end_ms: int
-    language: Literal["bn", "en"]
-    text: str
-    # What the client heard, or the translation that the user read.
-    other_text: str | None
-    confidence: float
-
-
-class Meeting(BaseModel):
-    id: int
-    title: str
-    started_at: str
-    ended_at: str | None
-    notes_language: NotesLanguage
-    notes_state: NotesState
-
-
-class ActionItem(BaseModel):
-    id: int
-    meeting_id: int
-    meeting_title: str
-    text: dict[str, str]
-    owner: str | None
-    deadline: str | None
-    evidence: list[int]
-    done: bool
+from meetsync.api.messages import (
+    ActionItem,
+    Channel,
+    Meeting,
+    NotesLanguage,
+    NotesState,
+    SearchResult,
+    Segment,
+)
 
 
 class NewActionItem(BaseModel):
@@ -52,13 +26,9 @@ class NewActionItem(BaseModel):
     evidence: list[int]
 
 
-class SearchResult(BaseModel):
-    meeting: Meeting
-    segment: Segment
-
-
 MEETING = "m.id, m.title, m.started_at, m.ended_at, m.notes_language, m.notes_state"
 SEGMENT = "s.id, s.channel, s.start_ms, s.end_ms, s.language, s.text, s.other_text, s.confidence"
+ACTION_FIELDS = ("id", "meeting_id", "meeting_title", "owner", "deadline", "done")
 SEARCH_LIMIT = 100
 
 
@@ -114,6 +84,13 @@ class Store:
             id=meeting_id,
             now=now(),
         )
+
+    def reopen_meeting(self, meeting_id: int) -> Meeting:
+        self._write(
+            "UPDATE meetings SET ended_at = NULL, notes_state = 'none' WHERE id = :id",
+            id=meeting_id,
+        )
+        return self.meeting(meeting_id)
 
     def unfinished_meetings(self) -> list[Meeting]:
         """Meetings cut off when the app or computer stopped."""
@@ -260,11 +237,19 @@ class Store:
     def action_items(self) -> list[ActionItem]:
         statement = text(
             "SELECT a.id, a.meeting_id, m.title AS meeting_title, a.text, a.owner, a.deadline, "
-            "a.evidence, a.done FROM action_items a JOIN meetings m ON m.id = a.meeting_id "
+            "a.done FROM action_items a JOIN meetings m ON m.id = a.meeting_id "
             "ORDER BY a.done, a.meeting_id DESC, a.id"
-        ).columns(text=JSON, evidence=JSON)
+        ).columns(text=JSON)
         with self._engine.connect() as connection:
-            return [ActionItem(**row) for row in connection.execute(statement).mappings()]
+            rows = connection.execute(statement).mappings().all()
+        return [
+            ActionItem(
+                bangla=row["text"].get("bn"),
+                english=row["text"].get("en"),
+                **{key: row[key] for key in ACTION_FIELDS},
+            )
+            for row in rows
+        ]
 
     def set_action_done(self, item_id: int, done: bool) -> None:
         self._write("UPDATE action_items SET done = :done WHERE id = :id", id=item_id, done=done)

@@ -1,29 +1,25 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from helpers import HARDWARE, PACKAGE, FakeModels, database, installed_library
 from starlette.websockets import WebSocketDisconnect
 
 from meetsync.api.app import create_app
-from meetsync.api.messages import Event, Hardware
+from meetsync.api.messages import Event
+from meetsync.service import Service
 
 TOKEN = "t" * 32
 ORIGIN = {"origin": "app://meetsync"}
-HARDWARE = Hardware(
-    system="macOS",
-    chip="Apple M4",
-    memory_gb=16,
-    accelerator="metal",
-    gpu_name="Apple M4",
-    gpu_memory_gb=None,
-    driver_version=None,
-    profile="standard",
-)
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    with TestClient(create_app(TOKEN, frozenset(ORIGIN.values()), HARDWARE)) as client:
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    service = Service(
+        database(tmp_path), installed_library(tmp_path), HARDWARE, FakeModels(), [PACKAGE]
+    )
+    with TestClient(create_app(TOKEN, frozenset(ORIGIN.values()), service)) as client:
         yield client
 
 

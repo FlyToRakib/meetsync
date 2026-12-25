@@ -4,13 +4,14 @@ from pathlib import Path
 
 import numpy as np
 
+from meetsync.api.messages import Channel, Segment
 from meetsync.session.audio_server import AudioServer
 from meetsync.session.echo import is_echo
 from meetsync.session.live import LiveMeeting
 from meetsync.speech.detector import RATE, Audio
 from meetsync.speech.recognizer import Language, Recognized
 from meetsync.storage.database import open_database
-from meetsync.storage.store import Channel, Segment, Store
+from meetsync.storage.store import Store
 
 
 class LoudIsSpeech:

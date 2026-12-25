@@ -1,0 +1,253 @@
+[
+  {
+    "id": "recognition-en",
+    "title": "Whisper large-v3 turbo",
+    "licence": "MIT",
+    "source": "https://huggingface.co/ggerganov/whisper.cpp",
+    "features": [
+      "notes",
+      "better_english",
+      "translation"
+    ],
+    "accelerators": [
+      "metal",
+      "cpu"
+    ],
+    "systems": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "files": [
+      {
+        "name": "model.bin",
+        "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin",
+        "size": 574041195,
+        "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
+      }
+    ]
+  },
+  {
+    "id": "recognition-en-cuda",
+    "title": "Whisper large-v3 turbo",
+    "licence": "MIT",
+    "source": "https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2",
+    "features": [
+      "notes",
+      "better_english",
+      "translation"
+    ],
+    "accelerators": [
+      "cuda"
+    ],
+    "systems": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "files": [
+      {
+        "name": "config.json",
+        "url": "https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2/resolve/4df90f75321148c3a29a9e2351b7ddf8f5b115a8/config.json",
+        "size": 2263,
+        "sha256": "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e"
+      },
+      {
+        "name": "preprocessor_config.json",
+        "url": "https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2/resolve/4df90f75321148c3a29a9e2351b7ddf8f5b115a8/preprocessor_config.json",
+        "size": 340,
+        "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+      },
+      {
+        "name": "tokenizer.json",
+        "url": "https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2/resolve/4df90f75321148c3a29a9e2351b7ddf8f5b115a8/tokenizer.json",
+        "size": 2710337,
+        "sha256": "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"
+      },
+      {
+        "name": "vocabulary.json",
+        "url": "https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2/resolve/4df90f75321148c3a29a9e2351b7ddf8f5b115a8/vocabulary.json",
+        "size": 1068114,
+        "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
+      },
+      {
+        "name": "model.bin",
+        "url": "https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2/resolve/4df90f75321148c3a29a9e2351b7ddf8f5b115a8/model.bin",
+        "size": 1617884929,
+        "sha256": "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da"
+      }
+    ]
+  },
+  {
+    "id": "recognition-bn",
+    "title": "Bangla Whisper medium, live",
+    "licence": "Apache-2.0",
+    "source": "https://huggingface.co/OmiKhan/bangla-asr-whisper-medium-live-ct2",
+    "features": [
+      "notes",
+      "better_english",
+      "translation"
+    ],
+    "accelerators": [
+      "metal",
+      "cuda",
+      "cpu"
+    ],
+    "systems": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "files": [
+      {
+        "name": "config.json",
+        "url": "https://huggingface.co/OmiKhan/bangla-asr-whisper-medium-live-ct2/resolve/e76c655241603586cc83e12b7a61daaf765e85b5/config.json",
+        "size": 2423,
+        "sha256": "f4fad56b6183657ac9bd97df9ca0c64510bb30582c0935beb39720f65630a803"
+      },
+      {
+        "name": "processor_config.json",
+        "url": "https://huggingface.co/OmiKhan/bangla-asr-whisper-medium-live-ct2/resolve/e76c655241603586cc83e12b7a61daaf765e85b5/processor_config.json",
+        "size": 409,
+        "sha256": "8c648fa85aafc59a07435ed751322499bd4238b819ca9200ddd2b5ba4df50e68"
+      },
+      {
+        "name": "tokenizer.json",
+        "url": "https://huggingface.co/OmiKhan/bangla-asr-whisper-medium-live-ct2/resolve/e76c655241603586cc83e12b7a61daaf765e85b5/tokenizer.json",
+        "size": 2104154,
+        "sha256": "f02df3d916779576f7bab77e5cab63a697da50d19ae61767a681b9aca7b0b6d8"
+      },
+      {
+        "name": "vocabulary.json",
+        "url": "https://huggingface.co/OmiKhan/bangla-asr-whisper-medium-live-ct2/resolve/e76c655241603586cc83e12b7a61daaf765e85b5/vocabulary.json",
+        "size": 1651591,
+        "sha256": "c69af9b09d38409b51f7388a6b7938f4397d2208587497a9032b71690bd570e7"
+      },
+      {
+        "name": "model.bin",
+        "url": "https://huggingface.co/OmiKhan/bangla-asr-whisper-medium-live-ct2/resolve/e76c655241603586cc83e12b7a61daaf765e85b5/model.bin",
+        "size": 856017473,
+        "sha256": "d54b50aa9adb45bda41339e05bc2541d3388ba3ed32fff86997e257dc435e232"
+      }
+    ]
+  },
+  {
+    "id": "writer",
+    "title": "Gemma 4 E2B",
+    "licence": "Apache-2.0",
+    "source": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF",
+    "features": [
+      "notes",
+      "better_english",
+      "translation"
+    ],
+    "accelerators": [
+      "metal",
+      "cuda",
+      "cpu"
+    ],
+    "systems": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "files": [
+      {
+        "name": "model.gguf",
+        "url": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/2a8538c2e2d4687953a86c422c7c623cfd022880/gemma-4-E2B-it-Q4_0.gguf",
+        "size": 2841481184,
+        "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52"
+      }
+    ]
+  },
+  {
+    "id": "llama",
+    "title": "llama.cpp",
+    "licence": "MIT",
+    "source": "https://github.com/ggml-org/llama.cpp",
+    "features": [
+      "notes",
+      "better_english",
+      "translation"
+    ],
+    "accelerators": [
+      "metal"
+    ],
+    "systems": [
+      "darwin"
+    ],
+    "files": [
+      {
+        "name": "llama.tar.gz",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13709/llama-b13709-bin-macos-arm64.tar.gz",
+        "size": 17924193,
+        "sha256": "3e2bdafa404724c798f578f72f1e11b17d4316207761ef133e0166fddd99c01b"
+      }
+    ],
+    "archive": {
+      "kind": "tar.gz"
+    }
+  },
+  {
+    "id": "llama",
+    "title": "llama.cpp",
+    "licence": "MIT",
+    "source": "https://github.com/ggml-org/llama.cpp",
+    "features": [
+      "notes",
+      "better_english",
+      "translation"
+    ],
+    "accelerators": [
+      "cpu"
+    ],
+    "systems": [
+      "win32"
+    ],
+    "files": [
+      {
+        "name": "llama.zip",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13709/llama-b13709-bin-win-cpu-x64.zip",
+        "size": 27791425,
+        "sha256": "896b05d7afcf36fafa42406372928e2fde16f20084d7972c94c6dfbb804826f4"
+      }
+    ],
+    "archive": {
+      "kind": "zip"
+    }
+  },
+  {
+    "id": "llama",
+    "title": "llama.cpp with CUDA",
+    "licence": "MIT, NVIDIA CUDA EULA",
+    "source": "https://github.com/ggml-org/llama.cpp",
+    "features": [
+      "notes",
+      "better_english",
+      "translation"
+    ],
+    "accelerators": [
+      "cuda"
+    ],
+    "systems": [
+      "win32"
+    ],
+    "files": [
+      {
+        "name": "llama.zip",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13709/llama-b13709-bin-win-cuda-12.4-x64.zip",
+        "size": 392403249,
+        "sha256": "7c079de487310882cef1afa1b6f72665cad8834e5472cfd7dd97b0e75af149ba"
+      },
+      {
+        "name": "cuda.zip",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13709/cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "size": 391443627,
+        "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+      }
+    ],
+    "archive": {
+      "kind": "zip"
+    }
+  }
+]

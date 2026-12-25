@@ -1,42 +1,40 @@
-"""Recognition on NVIDIA cards."""
+"""Recognition with CTranslate2, on NVIDIA cards, Apple silicon or the processor."""
 
 import math
-import threading
 from importlib import import_module
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from meetsync.speech.detector import Audio
-from meetsync.speech.recognizer import Language, Recognized, is_invented
+from meetsync.speech.recognizer import Language, Spoken
+
+Device = Literal["cuda", "mps", "cpu"]
+PRECISION: dict[Device, str] = {"cuda": "int8_float16", "mps": "float16", "cpu": "int8"}
+# Bangla needs about five tokens per word. The library stops at half of this number.
+LONGEST_ANSWER = 880
 
 
 class FasterWhisper:
-    def __init__(self, english: Path, bangla: Path) -> None:
+    def __init__(self, path: Path, device: Device) -> None:
         library: Any = import_module("faster_whisper")
-        paths: dict[Language, Path] = {"en": english, "bn": bangla}
-        self._models: dict[Language, Any] = {
-            language: library.WhisperModel(str(path), device="cuda", compute_type="int8_float16")
-            for language, path in paths.items()
-        }
-        self._lock = threading.Lock()
+        self._model: Any = library.WhisperModel(
+            str(path), device=device, compute_type=PRECISION[device]
+        )
+        self._model.max_length = LONGEST_ANSWER
 
-    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
-        with self._lock:
-            chosen = language or self._detect(audio)
-            found, _ = self._models[chosen].transcribe(
-                audio, language=chosen, beam_size=1, condition_on_previous_text=False
-            )
-            segments = list(found)
-        text = " ".join(segment.text.strip() for segment in segments).strip()
+    def transcribe(self, audio: Audio, language: Language) -> Spoken:
+        found, _ = self._model.transcribe(
+            audio,
+            language=language,
+            beam_size=1,
+            without_timestamps=True,
+            condition_on_previous_text=False,
+        )
+        segments = list(found)
         if not segments:
-            return None
+            return Spoken("", 0)
         confidence = math.exp(sum(segment.avg_logprob for segment in segments) / len(segments))
-        if is_invented(text, confidence):
-            return None
-        return Recognized(text, chosen, round(confidence, 3))
+        return Spoken(" ".join(segment.text.strip() for segment in segments).strip(), confidence)
 
-    def _detect(self, audio: Audio) -> Language:
-        _, _, probabilities = self._models["en"].detect_language(audio)
-        found = dict(probabilities)
-        bangla = sum(float(found.get(code, 0)) for code in ("bn", "as", "hi", "ne", "sa"))
-        return "bn" if bangla > float(found.get("en", 0)) else "en"
+    def language_probabilities(self, audio: Audio) -> dict[str, float]:
+        return dict(self._model.detect_language(audio)[2])

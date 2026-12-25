@@ -5,7 +5,88 @@
  * and run json-schema-to-typescript to regenerate this file.
  */
 
-export type Body = EngineReady | ResyncRequired;
+export type Bangla = string | null;
+export type Deadline = string | null;
+export type Done = boolean;
+export type English = string | null;
+export type Id = number;
+export type MeetingId = number;
+export type MeetingTitle = string;
+export type Owner = string | null;
+export type Done1 = boolean;
+export type CheckSummary = boolean;
+export type Incomplete = boolean;
+export type Check = boolean;
+export type Deadline1 = string | null;
+export type Evidence = number[];
+export type Kind = "key_point" | "decision" | "action" | "question" | "risk" | "next_step";
+export type Owner1 = string | null;
+export type Text = string;
+export type Items = NoteItem[];
+export type Summary = string;
+export type Title = string;
+export type EndedAt = string | null;
+export type Id1 = number;
+export type NotesLanguage = "bn" | "en" | "both";
+export type NotesState = "none" | "waiting" | "working" | "ready" | "too_short" | "failed";
+export type StartedAt = string;
+export type Title1 = string;
+export type Channel = "microphone" | "meeting";
+export type Confidence = number;
+export type EndMs = number;
+export type Id2 = number;
+export type Language = "bn" | "en";
+export type OtherText = string | null;
+export type StartMs = number;
+export type Text1 = string;
+export type Segments = Segment[];
+export type Body =
+  | EngineReady
+  | ResyncRequired
+  | StatusChanged
+  | DownloadProgress
+  | SegmentAdded
+  | MeetingChanged
+  | SessionBehind
+  | NotesProgress;
+export type Type = "engine_ready";
+export type Type1 = "resync_required";
+export type Type2 = "status_changed";
+export type Code = string | null;
+export type Done2 = number;
+export type Feature = "notes" | "better_english" | "translation";
+export type State = "running" | "finished" | "cancelled" | "failed";
+export type Total = number;
+export type Type3 = "download_progress";
+export type MeetingId1 = number;
+export type Type4 = "segment_added";
+export type Type5 = "meeting_changed";
+export type Behind = boolean;
+export type Type6 = "session_behind";
+export type Done3 = number;
+export type MeetingId2 = number;
+export type Step = "starting" | "reading" | "checking" | "writing";
+export type Total1 = number;
+export type Type7 = "notes_progress";
+export type Seq = number;
+export type Code1 = string;
+export type LastSeq = number;
+export type Token = string;
+export type Type8 = "hello";
+export type Paused = boolean;
+export type Title2 = string;
+export type Language1 = "bn" | "en" | "both";
+export type Paused1 = boolean;
+export type AudioPort = number;
+export type AudioToken = string;
+export type Notes1 = boolean;
+export type NotesLanguage1 = "bn" | "en" | "both";
+export type Resume = number | null;
+export type Available = boolean;
+export type DownloadSize = number;
+export type Feature1 = "notes" | "better_english" | "translation";
+export type Installed = boolean;
+export type Features = FeatureStatus[];
 export type Accelerator = "metal" | "cuda" | "cpu";
 export type Chip = string;
 export type DriverVersion = string | null;
@@ -15,32 +96,181 @@ export type MemoryGb = number;
 export type Profile = "light" | "standard" | "high";
 export type System = string;
 export type Version = string;
-export type Type = "engine_ready";
-export type Type1 = "resync_required";
-export type Seq = number;
-export type LastSeq = number;
-export type Token = string;
-export type Type2 = "hello";
+export type Term1 = string;
 
 /**
  * Root used only to generate one schema file.
  */
 export interface Contracts {
+  action: ActionItem;
+  action_done: ActionDone;
+  detail: MeetingDetail;
   event: Event;
+  failure: Failure;
   hello: Hello;
+  pause: Pause;
+  rename: Rename;
+  request_notes: RequestNotes;
+  running: RunningSession;
+  search: SearchResult;
+  session: Session;
+  start: StartSession;
   status: EngineStatus;
+  term: Term;
+}
+export interface ActionItem {
+  bangla: Bangla;
+  deadline: Deadline;
+  done: Done;
+  english: English;
+  id: Id;
+  meeting_id: MeetingId;
+  meeting_title: MeetingTitle;
+  owner: Owner;
+}
+export interface ActionDone {
+  done: Done1;
+}
+export interface MeetingDetail {
+  bangla_notes: Notes | null;
+  english_notes: Notes | null;
+  meeting: Meeting;
+  segments: Segments;
+}
+export interface Notes {
+  check_summary?: CheckSummary;
+  incomplete: Incomplete;
+  items: Items;
+  summary: Summary;
+  title: Title;
+}
+export interface NoteItem {
+  check: Check;
+  deadline: Deadline1;
+  evidence: Evidence;
+  kind: Kind;
+  owner: Owner1;
+  text: Text;
+}
+export interface Meeting {
+  ended_at: EndedAt;
+  id: Id1;
+  notes_language: NotesLanguage;
+  notes_state: NotesState;
+  started_at: StartedAt;
+  title: Title1;
+}
+/**
+ * One sentence that was said.
+ */
+export interface Segment {
+  channel: Channel;
+  confidence: Confidence;
+  end_ms: EndMs;
+  id: Id2;
+  language: Language;
+  other_text: OtherText;
+  start_ms: StartMs;
+  text: Text1;
 }
 export interface Event {
   body: Body;
   seq: Seq;
 }
 export interface EngineReady {
-  status: EngineStatus;
   type?: Type;
 }
+/**
+ * Missed events are no longer available, so the app must reload its state.
+ */
+export interface ResyncRequired {
+  type?: Type1;
+}
+export interface StatusChanged {
+  type?: Type2;
+}
+export interface DownloadProgress {
+  code?: Code;
+  done: Done2;
+  feature: Feature;
+  state: State;
+  total: Total;
+  type?: Type3;
+}
+export interface SegmentAdded {
+  meeting_id: MeetingId1;
+  segment: Segment;
+  type?: Type4;
+}
+export interface MeetingChanged {
+  meeting: Meeting;
+  type?: Type5;
+}
+/**
+ * Recognition is slower than the conversation. Nothing is lost.
+ */
+export interface SessionBehind {
+  behind: Behind;
+  type?: Type6;
+}
+export interface NotesProgress {
+  done: Done3;
+  meeting_id: MeetingId2;
+  step: Step;
+  total: Total1;
+  type?: Type7;
+}
+export interface Failure {
+  code: Code1;
+}
+/**
+ * First WebSocket message from the app.
+ */
+export interface Hello {
+  last_seq?: LastSeq;
+  token: Token;
+  type: Type8;
+}
+export interface Pause {
+  paused: Paused;
+}
+export interface Rename {
+  title: Title2;
+}
+export interface RequestNotes {
+  language: Language1;
+}
+export interface RunningSession {
+  meeting: Meeting;
+  paused: Paused1;
+}
+export interface SearchResult {
+  meeting: Meeting;
+  segment: Segment;
+}
+/**
+ * What the audio helper needs to send its sound to the engine.
+ */
+export interface Session {
+  audio_port: AudioPort;
+  audio_token: AudioToken;
+  meeting: Meeting;
+}
+export interface StartSession {
+  notes?: Notes1;
+  notes_language?: NotesLanguage1;
+  resume?: Resume;
+}
 export interface EngineStatus {
+  features: Features;
   hardware: Hardware;
   version: Version;
+}
+export interface FeatureStatus {
+  available: Available;
+  download_size: DownloadSize;
+  feature: Feature1;
+  installed: Installed;
 }
 /**
  * What this computer has. `profile` is a suggestion until models are tested on it.
@@ -55,17 +285,6 @@ export interface Hardware {
   profile: Profile;
   system: System;
 }
-/**
- * Missed events are no longer available, so the app must reload its state.
- */
-export interface ResyncRequired {
-  type?: Type1;
-}
-/**
- * First WebSocket message from the app.
- */
-export interface Hello {
-  last_seq?: LastSeq;
-  token: Token;
-  type: Type2;
+export interface Term {
+  term: Term1;
 }

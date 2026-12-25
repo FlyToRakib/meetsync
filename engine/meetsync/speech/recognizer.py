@@ -1,12 +1,12 @@
 """Turn a sentence of sound into text."""
 
+import threading
 from collections import Counter
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import NamedTuple, Protocol
 
+from meetsync.api.messages import Speech as Language
 from meetsync.speech.detector import Audio
-
-Language = Literal["bn", "en"]
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,50 @@ class Recognizer(Protocol):
         Without a language, Bangla or English is detected.
         """
         ...
+
+
+class Spoken(NamedTuple):
+    text: str
+    confidence: float
+
+
+class SpeechModel(Protocol):
+    def transcribe(self, audio: Audio, language: Language) -> Spoken: ...
+
+
+class DetectingModel(SpeechModel, Protocol):
+    def language_probabilities(self, audio: Audio) -> dict[str, float]: ...
+
+
+# Bangla is often mistaken for these related languages.
+LIKE_BANGLA = ("bn", "as", "hi", "ne", "sa")
+# English speech scores almost zero for these, while short Bangla speech often scores low.
+BANGLA_SHARE = 0.03
+
+
+class TwoLanguages:
+    """English and Bangla use different models. The English one also detects the language."""
+
+    def __init__(self, english: DetectingModel, bangla: SpeechModel) -> None:
+        self._english = english
+        self._bangla = bangla
+        # A model handles one sentence at a time.
+        self._lock = threading.Lock()
+
+    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
+        with self._lock:
+            chosen = language or self._detect(audio)
+            model = self._bangla if chosen == "bn" else self._english
+            text, confidence = model.transcribe(audio, chosen)
+        if is_invented(text, confidence):
+            return None
+        return Recognized(text, chosen, round(confidence, 3))
+
+    def _detect(self, audio: Audio) -> Language:
+        found = self._english.language_probabilities(audio)
+        bangla = sum(float(found.get(code, 0)) for code in LIKE_BANGLA)
+        total = bangla + float(found.get("en", 0))
+        return "bn" if total and bangla / total > BANGLA_SHARE else "en"
 
 
 # Whisper was trained on subtitles and writes these when it hears only noise.

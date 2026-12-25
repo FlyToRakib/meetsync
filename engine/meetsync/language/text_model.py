@@ -23,6 +23,10 @@ class TextModelError(Exception):
     """The language model could not start or answer."""
 
 
+class TextModelStopped(Exception):
+    """The model was stopped on purpose, so the work must not be marked as failed."""
+
+
 class TextModel(Protocol):
     def answer(
         self,
@@ -47,11 +51,14 @@ class LlamaServer:
         ]  # fmt: skip
         self._process: subprocess.Popen[bytes] | None = None
         self._lock = threading.Lock()
+        self._stopped = False
         self._url = ""
         self._key = ""
 
     def start(self) -> None:
         with self._lock:
+            if self._stopped:
+                raise TextModelStopped
             if self._process and self._process.poll() is None:
                 return
             with socket.create_server(("127.0.0.1", 0)) as free:
@@ -66,6 +73,9 @@ class LlamaServer:
             )
             deadline = time.monotonic() + START_TIMEOUT_SECONDS
             while time.monotonic() < deadline:
+                if self._stopped:
+                    self._process.kill()
+                    raise TextModelStopped
                 if self._process.poll() is not None:
                     raise TextModelError(f"stopped with code {self._process.returncode}")
                 try:
@@ -77,6 +87,9 @@ class LlamaServer:
             raise TextModelError("did not start in time")
 
     def stop(self) -> None:
+        """Final: a new job creates a new server."""
+        # Set before taking the lock, which `start` holds while the model loads.
+        self._stopped = True
         with self._lock:
             if self._process and self._process.poll() is None:
                 self._process.terminate()
@@ -112,6 +125,8 @@ class LlamaServer:
         try:
             choice = self._request("/v1/chat/completions", body, timeout)["choices"][0]
         except (OSError, urllib.error.URLError, KeyError, ValueError) as error:
+            if self._stopped:
+                raise TextModelStopped from error
             raise TextModelError(str(error)) from error
         if choice["finish_reason"] == "length":
             raise TextModelError("the answer was too long")

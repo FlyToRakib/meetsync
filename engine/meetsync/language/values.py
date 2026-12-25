@@ -1,6 +1,7 @@
 """Find numbers in Bangla and English so that they can be compared."""
 
 import re
+import unicodedata
 from fractions import Fraction
 
 BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
@@ -20,12 +21,10 @@ WORDS = {
         18: "eighteen আঠারো", 19: "nineteen উনিশ", 20: "twenty বিশ কুড়ি", 25: "পঁচিশ",
         30: "thirty ত্রিশ", 35: "পঁয়ত্রিশ", 40: "forty চল্লিশ", 45: "পঁয়তাল্লিশ",
         50: "fifty পঞ্চাশ", 60: "sixty ষাট", 70: "seventy সত্তর", 75: "পঁচাত্তর",
-        80: "eighty আশি", 90: "ninety নব্বই", 100: "একশ একশো", 200: "দুইশ দুইশো দুশো",
-        300: "তিনশ তিনশো", 400: "চারশ চারশো", 500: "পাঁচশ পাঁচশো", 600: "ছয়শ ছয়শো",
-        700: "সাতশ সাতশো", 800: "আটশ আটশো", 900: "নয়শ নয়শো",
-    }.items()
+        80: "eighty আশি", 90: "ninety নব্বই",    }.items()
     for word in words.split()
 }  # fmt: skip
+# This file and the searched text both use the NFC form.
 # Bangla counting words are often written together with these endings.
 ENDINGS = ("টাকা", "টির", "টার", "টি", "টা", "জন", "ের", "র", "ে", "তে")
 PARTS = re.compile(r"\d+(?:[.,]\d+)*|[^\W\d_]+(?:[\u0980-\u09ff]+)*", re.UNICODE)
@@ -34,11 +33,16 @@ PARTS = re.compile(r"\d+(?:[.,]\d+)*|[^\W\d_]+(?:[\u0980-\u09ff]+)*", re.UNICODE
 def _number(part: str) -> Fraction | None:
     if part[0].isdigit():
         return Fraction(part.replace(",", "").rstrip(".")) if part.count(".") <= 1 else None
-    if part in WORDS:
-        return Fraction(WORDS[part])
-    for ending in ENDINGS:
-        if part.endswith(ending) and part.removesuffix(ending) in WORDS:
-            return Fraction(WORDS[part.removesuffix(ending)])
+    for ending in ("", *ENDINGS):
+        word = part.removesuffix(ending)
+        if part.endswith(ending) and word in WORDS:
+            if word == "এক" and ending:
+                return None  # "একটি" means "a"
+            return Fraction(WORDS[word])
+        # Hundreds are one word: "পাঁচশো".
+        for hundred in ("শত", "শো", "শ"):
+            if word.endswith(hundred) and word.removesuffix(hundred) in WORDS:
+                return Fraction(WORDS[word.removesuffix(hundred)] * 100)
     return None
 
 
@@ -53,7 +57,7 @@ def _scale(part: str) -> int | None:
 
 def numbers(text: str) -> set[Fraction]:
     """Every number, whether written in digits or words: "৫ লাখ" is 500,000."""
-    normal = text.translate(BANGLA_DIGITS).lower().replace("\u09af\u09bc", "\u09df")
+    normal = unicodedata.normalize("NFC", text).translate(BANGLA_DIGITS).lower()
     found: set[Fraction] = set()
     total, current = Fraction(0), Fraction(0)
     active = False
