@@ -25,7 +25,9 @@ from meetsync.api.messages import (
     RequestNotes,
     RunningSession,
     SearchResult,
+    Send,
     Session,
+    SetMode,
     Speech,
     StartSession,
     Term,
@@ -139,6 +141,14 @@ def create_routes(service: Service) -> APIRouter:
     async def pause(options: Pause) -> None:
         service.pause_session(options.paused)
 
+    @routes.post("/session/mode")
+    async def set_mode(options: SetMode) -> None:
+        service.set_mode(options.mode)
+
+    @routes.post("/session/sentences/{segment_id}")
+    async def decide(segment_id: int, decision: Send) -> None:
+        await service.decide(segment_id, decision.text)
+
     @routes.post("/session/stop")
     async def stop() -> Meeting:
         return await service.stop_session()
@@ -196,9 +206,11 @@ def create_routes(service: Service) -> APIRouter:
         store.delete_term(term.term)
 
     # FastAPI keeps the functions; this tells the type checker that they are used.
-    _ = (status, install, cancel_install, running, start, pause, stop, meetings, detail, rename,
-         delete, request_notes, edit_notes, export, search, actions, set_done, dictionary,
-         add_term, delete_term)  # fmt: skip
+    _ = (
+        (status, install, cancel_install, running, start, set_mode, decide, pause, stop),
+        (meetings, detail, rename, delete, request_notes, edit_notes, export),
+        (search, actions, set_done, dictionary, add_term, delete_term),
+    )
     return routes
 
 

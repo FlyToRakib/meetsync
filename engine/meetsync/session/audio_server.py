@@ -6,15 +6,20 @@ import logging
 import secrets
 import struct
 from collections.abc import Callable
+from typing import Literal
 
 import numpy as np
 
 from meetsync.api.messages import Channel
 from meetsync.speech.detector import Audio
+from meetsync.voice.english import Sound
 
 log = logging.getLogger(__name__)
 
 HEADER = struct.Struct("<BQH")
+VOICE_HEADER = struct.Struct("<BII")
+Target = Literal["client", "user"]
+TARGETS: dict[Target, int] = {"client": 0, "user": 1}
 CHANNELS: dict[int, Channel] = {0: "microphone", 1: "meeting"}
 TOKEN_TIMEOUT_SECONDS = 5
 DRAIN_TIMEOUT_SECONDS = 2
@@ -30,6 +35,7 @@ class AudioServer:
         self._on_audio = on_audio
         self._on_connect = on_connect
         self._server: asyncio.Server | None = None
+        self._writer: asyncio.StreamWriter | None = None
         self._idle = asyncio.Event()
         self._idle.set()
 
@@ -40,6 +46,20 @@ class AudioServer:
     async def stop(self) -> None:
         if self._server:
             self._server.close()
+
+    async def play(self, target: Target, sound: Sound) -> bool:
+        """Send a voice to the helper. False if it is not connected."""
+        writer = self._writer
+        if writer is None or writer.is_closing():
+            return False
+        samples = (np.clip(sound.audio, -1, 1) * 32767).astype("<i2")
+        writer.write(VOICE_HEADER.pack(TARGETS[target], sound.rate, len(samples)))
+        writer.write(samples.tobytes())
+        try:
+            await writer.drain()
+        except ConnectionError:
+            return False
+        return True
 
     async def drained(self) -> None:
         """Wait briefly for sound that is already on its way."""
@@ -52,6 +72,7 @@ class AudioServer:
             if not secrets.compare_digest(line.strip(), self._token):
                 return
             self._idle.clear()
+            self._writer = writer
             self._on_connect()
             while True:
                 channel, start_ms, count = HEADER.unpack(await reader.readexactly(HEADER.size))
@@ -63,5 +84,7 @@ class AudioServer:
         except KeyError:
             log.error("Unknown audio channel")
         finally:
-            self._idle.set()
+            if self._writer is writer:
+                self._writer = None
+                self._idle.set()
             writer.close()

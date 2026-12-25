@@ -74,7 +74,8 @@ def to_markdown(detail: MeetingDetail, language: Speech) -> str:
 
     def say(segment: Segment) -> str:
         speaker = words[f"{segment.channel}_speaker"]
-        return f"**{speaker}** {clock(segment.start_ms)}: {segment.text}  "
+        line = f"**{speaker}** {clock(segment.start_ms)}: {segment.text}"
+        return f"{line} ({segment.other_text})  " if segment.other_text else f"{line}  "
 
     lines += [say(segment) for segment in detail.segments]
     return "\n".join(lines).rstrip() + "\n"

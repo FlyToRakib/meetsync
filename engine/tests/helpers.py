@@ -12,6 +12,7 @@ from meetsync.models.downloads import COMPLETE, ModelLibrary, fingerprint
 from meetsync.speech.detector import Audio
 from meetsync.speech.recognizer import Language, Recognized
 from meetsync.storage.database import open_database
+from meetsync.voice.english import Sound
 
 HARDWARE = Hardware(
     system="macOS",
@@ -28,7 +29,7 @@ PACKAGE = ModelPackage(
     title="Everything",
     licence="MIT",
     source="https://example.com",
-    features=["notes"],
+    features=["notes", "better_english", "translation"],
     accelerators=["metal"],
     systems=["darwin", "win32", "linux"],
     files=[ModelFile(name="model.bin", url="http://127.0.0.1:9/", size=5, sha256="0" * 64)],
@@ -59,6 +60,8 @@ class SmallWriter:
         max_tokens: int = 2048,
         timeout: float = 600,
     ) -> str:
+        if schema is None:
+            return "It will cost 1000 dollars."
         if instructions.startswith("You take notes"):
             fact = {
                 "kind": "action",
@@ -72,19 +75,33 @@ class SmallWriter:
             {"title": "Website", "summary": "They agreed.", "facts": ["Send the offer."]}
         )
 
+    def start(self) -> None:
+        pass
+
     def stop(self) -> None:
         pass
+
+
+class Beep:
+    def say(self, text: str) -> Sound:
+        return Sound(24_000, np.full(240, 0.5, dtype=np.float32))
 
 
 class FakeModels:
     def recognizer(self) -> SameSentence:
         return SameSentence()
 
-    def text_model(self) -> SmallWriter:
+    def text_model(self, context: int) -> SmallWriter:
         return SmallWriter()
 
     def detector(self) -> LoudIsSpeech:
         return LoudIsSpeech()
+
+    def english_voice(self, name: str) -> Beep:
+        return Beep()
+
+    def bangla_voice(self) -> Beep:
+        return Beep()
 
 
 def installed_library(folder: Path) -> ModelLibrary:

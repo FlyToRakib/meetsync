@@ -12,6 +12,9 @@ Profile = Literal["light", "standard", "high"]
 Feature = Literal["notes", "better_english", "translation"]
 NotesState = Literal["none", "waiting", "working", "ready", "too_short", "failed"]
 NotesLanguage = Literal["bn", "en", "both"]
+Listen = Literal["off", "captions", "voice"]
+VoiceMode = Literal["real", "ai", "muted"]
+VoiceName = Literal["female", "male"]
 Channel = Literal["microphone", "meeting"]
 Speech = Literal["bn", "en"]
 NoteKind = Literal["key_point", "decision", "action", "question", "risk", "next_step"]
@@ -116,8 +119,25 @@ class SearchResult(Message):
 class StartSession(Message):
     notes: bool = True
     notes_language: NotesLanguage = "bn"
+    # The client hears corrected English, whether the user speaks English or Bangla.
+    speak: bool = False
+    # The user approves each sentence before the client hears it.
+    review: bool = False
+    voice: VoiceName = "female"
+    # What the client says, in Bangla.
+    listen: Listen = "off"
     # Continue this meeting after the engine restarted.
     resume: int | None = None
+
+
+class SetMode(Message):
+    mode: VoiceMode
+
+
+class Send(Message):
+    """The user's decision about a sentence. Without text it is discarded."""
+
+    text: Annotated[str, Field(max_length=2000)] | None
 
 
 class Pause(Message):
@@ -151,6 +171,9 @@ class Session(Message):
 class RunningSession(Message):
     meeting: Meeting
     paused: bool
+    speak: bool
+    listen: Listen
+    mode: VoiceMode
 
 
 class Failure(Message):
@@ -194,6 +217,26 @@ class SegmentAdded(Message):
     segment: Segment
 
 
+class VoiceState(Message):
+    """What happened to one of the user's sentences on its way to the client."""
+
+    type: Literal["voice_state"] = "voice_state"
+    meeting_id: int
+    segment_id: int
+    state: Literal["correcting", "review", "sent", "not_sent", "failed"]
+    # The English sentence, once it is known.
+    text: str | None = None
+    # A number or the meaning may have changed.
+    check: bool = False
+
+
+class SegmentTranslated(Message):
+    type: Literal["segment_translated"] = "segment_translated"
+    meeting_id: int
+    segment_id: int
+    text: str
+
+
 class MeetingChanged(Message):
     type: Literal["meeting_changed"] = "meeting_changed"
     meeting: Meeting
@@ -220,6 +263,8 @@ EventBody = Annotated[
     | StatusChanged
     | DownloadProgress
     | SegmentAdded
+    | VoiceState
+    | SegmentTranslated
     | MeetingChanged
     | SessionBehind
     | NotesProgress,
@@ -249,4 +294,6 @@ class Contracts(Message):
     rename: Rename
     request_notes: RequestNotes
     pause: Pause
+    set_mode: SetMode
+    send: Send
     action_done: ActionDone

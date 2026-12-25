@@ -200,8 +200,10 @@
               "notes_progress": "#/$defs/NotesProgress",
               "resync_required": "#/$defs/ResyncRequired",
               "segment_added": "#/$defs/SegmentAdded",
+              "segment_translated": "#/$defs/SegmentTranslated",
               "session_behind": "#/$defs/SessionBehind",
-              "status_changed": "#/$defs/StatusChanged"
+              "status_changed": "#/$defs/StatusChanged",
+              "voice_state": "#/$defs/VoiceState"
             },
             "propertyName": "type"
           },
@@ -220,6 +222,12 @@
             },
             {
               "$ref": "#/$defs/SegmentAdded"
+            },
+            {
+              "$ref": "#/$defs/VoiceState"
+            },
+            {
+              "$ref": "#/$defs/SegmentTranslated"
             },
             {
               "$ref": "#/$defs/MeetingChanged"
@@ -730,17 +738,42 @@
     "RunningSession": {
       "additionalProperties": false,
       "properties": {
+        "listen": {
+          "enum": [
+            "off",
+            "captions",
+            "voice"
+          ],
+          "title": "Listen",
+          "type": "string"
+        },
         "meeting": {
           "$ref": "#/$defs/Meeting"
         },
+        "mode": {
+          "enum": [
+            "real",
+            "ai",
+            "muted"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
         "paused": {
           "title": "Paused",
+          "type": "boolean"
+        },
+        "speak": {
+          "title": "Speak",
           "type": "boolean"
         }
       },
       "required": [
         "meeting",
-        "paused"
+        "paused",
+        "speak",
+        "listen",
+        "mode"
       ],
       "title": "RunningSession",
       "type": "object"
@@ -851,6 +884,59 @@
       "title": "SegmentAdded",
       "type": "object"
     },
+    "SegmentTranslated": {
+      "additionalProperties": false,
+      "properties": {
+        "meeting_id": {
+          "title": "Meeting Id",
+          "type": "integer"
+        },
+        "segment_id": {
+          "title": "Segment Id",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "const": "segment_translated",
+          "default": "segment_translated",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "segment_id",
+        "text"
+      ],
+      "title": "SegmentTranslated",
+      "type": "object"
+    },
+    "Send": {
+      "additionalProperties": false,
+      "description": "The user's decision about a sentence. Without text it is discarded.",
+      "properties": {
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Send",
+      "type": "object"
+    },
     "Session": {
       "additionalProperties": false,
       "description": "What the audio helper needs to send its sound to the engine.",
@@ -896,9 +982,38 @@
       "title": "SessionBehind",
       "type": "object"
     },
+    "SetMode": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "real",
+            "ai",
+            "muted"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "SetMode",
+      "type": "object"
+    },
     "StartSession": {
       "additionalProperties": false,
       "properties": {
+        "listen": {
+          "default": "off",
+          "enum": [
+            "off",
+            "captions",
+            "voice"
+          ],
+          "title": "Listen",
+          "type": "string"
+        },
         "notes": {
           "default": true,
           "title": "Notes",
@@ -925,6 +1040,25 @@
           ],
           "default": null,
           "title": "Resume"
+        },
+        "review": {
+          "default": false,
+          "title": "Review",
+          "type": "boolean"
+        },
+        "speak": {
+          "default": false,
+          "title": "Speak",
+          "type": "boolean"
+        },
+        "voice": {
+          "default": "female",
+          "enum": [
+            "female",
+            "male"
+          ],
+          "title": "Voice",
+          "type": "string"
         }
       },
       "title": "StartSession",
@@ -957,6 +1091,61 @@
         "term"
       ],
       "title": "Term",
+      "type": "object"
+    },
+    "VoiceState": {
+      "additionalProperties": false,
+      "description": "What happened to one of the user's sentences on its way to the client.",
+      "properties": {
+        "check": {
+          "default": false,
+          "title": "Check",
+          "type": "boolean"
+        },
+        "meeting_id": {
+          "title": "Meeting Id",
+          "type": "integer"
+        },
+        "segment_id": {
+          "title": "Segment Id",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "correcting",
+            "review",
+            "sent",
+            "not_sent",
+            "failed"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "type": {
+          "const": "voice_state",
+          "default": "voice_state",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "segment_id",
+        "state"
+      ],
+      "title": "VoiceState",
       "type": "object"
     }
   },
@@ -996,8 +1185,14 @@
     "search": {
       "$ref": "#/$defs/SearchResult"
     },
+    "send": {
+      "$ref": "#/$defs/Send"
+    },
     "session": {
       "$ref": "#/$defs/Session"
+    },
+    "set_mode": {
+      "$ref": "#/$defs/SetMode"
     },
     "start": {
       "$ref": "#/$defs/StartSession"
@@ -1024,6 +1219,8 @@
     "rename",
     "request_notes",
     "pause",
+    "set_mode",
+    "send",
     "action_done"
   ],
   "title": "Contracts",

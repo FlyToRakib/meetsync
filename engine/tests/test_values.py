@@ -13,6 +13,7 @@ NONE: set[int] = set()
         ("পাঁচ লাখ টাকা", {500_000}),
         ("এক হাজার ডলার", {1000}),
         ("one thousand five hundred", {1500}),
+        ("a thousand dollars", {1000}),
         ("twenty five people", {25}),
         ("two lakh fifty thousand", {250_000}),
         ("২ কোটি", {20_000_000}),

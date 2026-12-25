@@ -40,9 +40,12 @@ line-length = 100
 select = ["A", "ASYNC", "B", "C4", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S"]
+"tests/*" = ["RUF001", "S"]
 # Only fixed column names are inserted; values are always bound.
 "meetsync/storage/store.py" = ["S608"]
+# Phonetic letters and typographic marks are meant as written.
+"meetsync/voice/*" = ["RUF001"]
+"meetsync/language/interpreter.py" = ["RUF001"]
 
 [tool.pyright]
 include = ["meetsync", "tests"]

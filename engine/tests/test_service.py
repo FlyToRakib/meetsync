@@ -128,3 +128,47 @@ def test_only_the_app_may_call_from_a_page(client: TestClient) -> None:
     assert allowed.headers["access-control-allow-origin"] == "app://meetsync"
     refused = client.options("/v1/session", headers={**ask, "origin": "https://example.com"})
     assert "access-control-allow-origin" not in refused.headers
+
+
+def read_voice(helper: socket.socket) -> tuple[int, int, int]:
+    data = b""
+    while len(data) < 9:
+        data += helper.recv(9 - len(data))
+    target, rate, count = struct.unpack("<BII", data)
+    left = count * 2
+    while left:
+        left -= len(helper.recv(left))
+    return target, rate, count
+
+
+def speak_as(session: dict[str, Any], channel: int) -> socket.socket:
+    helper = socket.create_connection(("127.0.0.1", session["audio_port"]), timeout=10)
+    helper.sendall(session["audio_token"].encode() + b"\n")
+    for frame in range(150):
+        samples = np.full(320, 16_000 if frame < 100 else 0, dtype="<i2").tobytes()
+        helper.sendall(struct.pack("<BQH", channel, frame * 20, 320) + samples)
+    return helper
+
+
+def test_the_client_hears_better_english(client: TestClient) -> None:
+    session = client.post("/v1/session", json={"notes": False, "speak": True}).json()
+    with speak_as(session, 0) as helper:
+        assert read_voice(helper) == (0, 24_000, 240)
+    segment = wait_until(
+        lambda: (
+            (found := client.get("/v1/meetings/1").json()["segments"])
+            and found[0]["other_text"]
+            and found[0]
+        )
+    )
+    assert segment["other_text"] == "It will cost 1000 dollars."
+
+
+def test_review_first_waits_for_the_user(client: TestClient) -> None:
+    session = client.post("/v1/session", json={"speak": True, "review": True}).json()
+    with speak_as(session, 0) as helper:
+        wait_until(lambda: client.get("/v1/meetings/1").json()["segments"])
+        send = {"text": "It will cost $1,000."}
+        wait_until(lambda: client.post("/v1/session/sentences/1", json=send).status_code == 200)
+        assert read_voice(helper)[0] == 0
+    assert client.post("/v1/session/sentences/1", json=send).status_code == 404

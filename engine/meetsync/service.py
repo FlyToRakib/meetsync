@@ -5,6 +5,7 @@ import logging
 import secrets
 import sys
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Protocol
 
 from sqlalchemy import Engine
@@ -29,12 +30,17 @@ from meetsync.api.messages import (
     RunningSession,
     Segment,
     SegmentAdded,
+    SegmentTranslated,
     Session,
     SessionBehind,
     Speech,
     StartSession,
     StatusChanged,
+    VoiceMode,
+    VoiceName,
+    VoiceState,
 )
+from meetsync.language.interpreter import Interpreter
 from meetsync.language.text_model import LlamaServer, TextModel
 from meetsync.models import catalog
 from meetsync.models.catalog import ModelPackage
@@ -43,13 +49,19 @@ from meetsync.models.downloads import Cancelled, DownloadError, ModelLibrary
 from meetsync.notes.writer import NotEnoughSpeech, Step, write_notes
 from meetsync.session.audio_server import AudioServer
 from meetsync.session.live import LiveMeeting
+from meetsync.session.voices import Voice, VoiceOptions, Voices
 from meetsync.speech.detector import Audio, Detector, SileroDetector
 from meetsync.speech.recognizer import Recognizer, TwoLanguages
 from meetsync.storage.store import Store
+from meetsync.voice.bangla import BanglaVoice
+from meetsync.voice.english import EnglishVoice
+from meetsync.voice.pronounce import Pronouncer
 
 log = logging.getLogger(__name__)
 
-FEATURES: tuple[Feature, ...] = ("notes",)
+FEATURES: tuple[Feature, ...] = ("notes", "better_english", "translation")
+LIVE_CONTEXT = 4096
+NOTES_CONTEXT = 16_384
 
 
 class ServiceError(Exception):
@@ -61,13 +73,16 @@ class ServiceError(Exception):
 
 
 class RunningTextModel(TextModel, Protocol):
+    def start(self) -> None: ...
     def stop(self) -> None: ...
 
 
 class Models(Protocol):
     def recognizer(self) -> Recognizer: ...
-    def text_model(self) -> RunningTextModel: ...
+    def text_model(self, context: int) -> RunningTextModel: ...
     def detector(self) -> Detector: ...
+    def english_voice(self, name: VoiceName) -> Voice: ...
+    def bangla_voice(self) -> Voice: ...
 
 
 class InstalledModels:
@@ -91,15 +106,26 @@ class InstalledModels:
         device = "mps" if self._hardware.accelerator == "metal" else "cpu"
         return TwoLanguages(english, FasterWhisper(bangla, device))
 
-    def text_model(self) -> LlamaServer:
+    def text_model(self, context: int) -> LlamaServer:
         name = "llama-server.exe" if sys.platform == "win32" else "llama-server"
         program = next(self._library.path("llama").rglob(name), None)
         if program is None:
             raise ServiceError("models_missing")
-        return LlamaServer(program, self._library.path("writer") / "model.gguf")
+        return LlamaServer(program, self._library.path("writer") / "model.gguf", context)
 
     def detector(self) -> Detector:
         return SileroDetector()
+
+    def _pronunciation(self) -> Path:
+        return self._library.path("pronunciation") / "g2p_en" / "checkpoint20.npz"
+
+    def english_voice(self, name: VoiceName) -> EnglishVoice:
+        return EnglishVoice(self._library.path("voice-en"), self._pronunciation(), name)
+
+    def bangla_voice(self) -> BanglaVoice:
+        words = self._library.path("voice-en") / "lexicon.txt"
+        pronouncer = Pronouncer(words, self._pronunciation())
+        return BanglaVoice(self._library.path("voice-bn"), pronouncer)
 
 
 class Service:
@@ -120,6 +146,8 @@ class Service:
         self._models = models or InstalledModels(library, hardware)
         self._packages = catalog.load() if packages is None else packages
         self._live: LiveMeeting | None = None
+        self._voices: Voices | None = None
+        self._live_text_model: RunningTextModel | None = None
         self._starting = False
         self._notes_after = True
         self._audio_token = secrets.token_hex(32)
@@ -146,8 +174,9 @@ class Service:
         self._library.cancel()
         if self._notes_task:
             self._notes_task.cancel()
-        if self._text_model:
-            await asyncio.to_thread(self._text_model.stop)
+        for model in (self._text_model, self._live_text_model):
+            if model:
+                await asyncio.to_thread(model.stop)
         await self._audio.stop()
 
     # Status and downloads
@@ -165,7 +194,9 @@ class Service:
                     feature=feature,
                     installed=bool(packages) and not missing,
                     download_size=sum(package.size for package in missing),
-                    available=bool(packages),
+                    # Live voices would be too slow on a processor alone.
+                    available=bool(packages)
+                    and (feature == "notes" or self._hardware.accelerator != "cpu"),
                 )
             )
         return EngineStatus(version=__version__, hardware=self._hardware, features=features)
@@ -206,7 +237,13 @@ class Service:
     async def start_session(self, options: StartSession) -> Session:
         if self._live or self._starting:
             raise ServiceError("session_running")
-        if not self.status().features[0].installed:
+        wanted: set[Feature] = {"notes"}
+        if options.speak:
+            wanted.add("better_english")
+        if options.listen != "off":
+            wanted.add("translation")
+        ready = {item.feature for item in self.status().features if item.installed}
+        if not wanted <= ready:
             raise ServiceError("models_missing")
         self._starting = True
         try:
@@ -217,6 +254,16 @@ class Service:
             except Exception as error:
                 log.exception("Speech recognition did not start")
                 raise ServiceError("recognition_failed") from error
+            interpreter = english = bangla = None
+            if options.speak or options.listen != "off":
+                try:
+                    interpreter, english, bangla = await asyncio.to_thread(
+                        self._load_voices, options
+                    )
+                except Exception as error:
+                    log.exception("Live voice did not start")
+                    await self._stop_live_text_model()
+                    raise ServiceError("voice_failed") from error
             if options.resume is None:
                 meeting, offset_ms = self.store.create_meeting(options.notes_language), 0
             else:
@@ -226,10 +273,29 @@ class Service:
 
             def show(segment: Segment) -> None:
                 self.bus.publish(SegmentAdded(meeting_id=meeting.id, segment=segment))
+                if self._voices:
+                    self._voices.add(segment)
+
+            def show_translation(segment_id: int, text: str) -> None:
+                self.bus.publish(
+                    SegmentTranslated(meeting_id=meeting.id, segment_id=segment_id, text=text)
+                )
 
             def show_behind(behind: bool) -> None:
                 self.bus.publish(SessionBehind(behind=behind))
 
+            if interpreter:
+                self._voices = Voices(
+                    meeting.id,
+                    self.store,
+                    VoiceOptions(options.speak, options.review, options.listen),
+                    interpreter,
+                    english,
+                    bangla,
+                    self._audio.play,
+                    self._show_voice_state,
+                    show_translation,
+                )
             self._live = LiveMeeting(
                 meeting,
                 self.store,
@@ -244,6 +310,36 @@ class Service:
             self._starting = False
         return Session(meeting=meeting, audio_port=self._audio_port, audio_token=self._audio_token)
 
+    def _show_voice_state(self, state: VoiceState) -> None:
+        self.bus.publish(state)
+
+    def _load_voices(self, options: StartSession) -> tuple[Interpreter, Voice | None, Voice | None]:
+        self._live_text_model = self._models.text_model(LIVE_CONTEXT)
+        self._live_text_model.start()
+        interpreter = Interpreter(self._live_text_model, self.store.dictionary())
+        english = self._models.english_voice(options.voice) if options.speak else None
+        bangla = self._models.bangla_voice() if options.listen == "voice" else None
+        for voice in (english, bangla):
+            if voice:
+                # The first sentence is the slowest, so say one that nobody hears.
+                voice.say("1")
+        return interpreter, english, bangla
+
+    async def _stop_live_text_model(self) -> None:
+        if self._live_text_model:
+            await asyncio.to_thread(self._live_text_model.stop)
+            self._live_text_model = None
+
+    def set_mode(self, mode: VoiceMode) -> None:
+        if not self._voices:
+            raise ServiceError("no_session")
+        self._voices.mode = mode
+
+    async def decide(self, segment_id: int, text: str | None) -> None:
+        if not self._voices:
+            raise ServiceError("no_session")
+        await self._voices.decide(segment_id, text)
+
     def pause_session(self, paused: bool) -> None:
         if not self._live:
             raise ServiceError("no_session")
@@ -255,6 +351,10 @@ class Service:
             raise ServiceError("no_session")
         await self._audio.drained()
         await live.finish()
+        if self._voices:
+            await self._voices.finish()
+            self._voices = None
+        await self._stop_live_text_model()
         self._live = None
         if self._notes_after:
             self._set_notes_state(live.meeting.id, "waiting")
@@ -264,7 +364,14 @@ class Service:
     def running(self) -> RunningSession | None:
         if not self._live:
             return None
-        return RunningSession(meeting=self._live.meeting, paused=self._live.paused)
+        voices = self._voices
+        return RunningSession(
+            meeting=self._live.meeting,
+            paused=self._live.paused,
+            speak=voices.options.speak if voices else False,
+            listen=voices.options.listen if voices else "off",
+            mode=voices.mode if voices else "real",
+        )
 
     def _on_audio_connected(self) -> None:
         if self._live:
@@ -353,7 +460,7 @@ class Service:
         state: NotesState = "ready"
         try:
             show("starting", 0, 1)
-            self._text_model = self._models.text_model()
+            self._text_model = self._models.text_model(NOTES_CONTEXT)
             await asyncio.to_thread(
                 write_notes, self._text_model, self.store, meeting.id, languages, show
             )

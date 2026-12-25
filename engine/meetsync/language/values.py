@@ -69,6 +69,8 @@ def numbers(text: str) -> set[Fraction]:
             found.add(total + current)
         total, current, active = Fraction(0), Fraction(0), False
 
+    # "a thousand" has a number, "a website" does not.
+    normal = re.sub(r"\ban? (?=(?:hundred|thousand|million|billion|lakh|crore)\b)", "one ", normal)
     previous_digits = False
     for match in PARTS.finditer(normal):
         part = match.group()

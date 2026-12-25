@@ -46,6 +46,8 @@ export type Body =
   | StatusChanged
   | DownloadProgress
   | SegmentAdded
+  | VoiceState
+  | SegmentTranslated
   | MeetingChanged
   | SessionBehind
   | NotesProgress;
@@ -60,28 +62,47 @@ export type Total = number;
 export type Type3 = "download_progress";
 export type MeetingId1 = number;
 export type Type4 = "segment_added";
-export type Type5 = "meeting_changed";
-export type Behind = boolean;
-export type Type6 = "session_behind";
-export type Done3 = number;
+export type Check1 = boolean;
 export type MeetingId2 = number;
+export type SegmentId = number;
+export type State1 = "correcting" | "review" | "sent" | "not_sent" | "failed";
+export type Text2 = string | null;
+export type Type5 = "voice_state";
+export type MeetingId3 = number;
+export type SegmentId1 = number;
+export type Text3 = string;
+export type Type6 = "segment_translated";
+export type Type7 = "meeting_changed";
+export type Behind = boolean;
+export type Type8 = "session_behind";
+export type Done3 = number;
+export type MeetingId4 = number;
 export type Step = "starting" | "reading" | "checking" | "writing";
 export type Total1 = number;
-export type Type7 = "notes_progress";
+export type Type9 = "notes_progress";
 export type Seq = number;
 export type Code1 = string;
 export type LastSeq = number;
 export type Token = string;
-export type Type8 = "hello";
+export type Type10 = "hello";
 export type Paused = boolean;
 export type Title2 = string;
 export type Language1 = "bn" | "en" | "both";
+export type Listen = "off" | "captions" | "voice";
+export type Mode = "real" | "ai" | "muted";
 export type Paused1 = boolean;
+export type Speak = boolean;
+export type Text4 = string | null;
 export type AudioPort = number;
 export type AudioToken = string;
+export type Mode1 = "real" | "ai" | "muted";
+export type Listen1 = "off" | "captions" | "voice";
 export type Notes1 = boolean;
 export type NotesLanguage1 = "bn" | "en" | "both";
 export type Resume = number | null;
+export type Review = boolean;
+export type Speak1 = boolean;
+export type Voice = "female" | "male";
 export type Available = boolean;
 export type DownloadSize = number;
 export type Feature1 = "notes" | "better_english" | "translation";
@@ -113,7 +134,9 @@ export interface Contracts {
   request_notes: RequestNotes;
   running: RunningSession;
   search: SearchResult;
+  send: Send;
   session: Session;
+  set_mode: SetMode;
   start: StartSession;
   status: EngineStatus;
   term: Term;
@@ -202,23 +225,40 @@ export interface SegmentAdded {
   segment: Segment;
   type?: Type4;
 }
+/**
+ * What happened to one of the user's sentences on its way to the client.
+ */
+export interface VoiceState {
+  check?: Check1;
+  meeting_id: MeetingId2;
+  segment_id: SegmentId;
+  state: State1;
+  text?: Text2;
+  type?: Type5;
+}
+export interface SegmentTranslated {
+  meeting_id: MeetingId3;
+  segment_id: SegmentId1;
+  text: Text3;
+  type?: Type6;
+}
 export interface MeetingChanged {
   meeting: Meeting;
-  type?: Type5;
+  type?: Type7;
 }
 /**
  * Recognition is slower than the conversation. Nothing is lost.
  */
 export interface SessionBehind {
   behind: Behind;
-  type?: Type6;
+  type?: Type8;
 }
 export interface NotesProgress {
   done: Done3;
-  meeting_id: MeetingId2;
+  meeting_id: MeetingId4;
   step: Step;
   total: Total1;
-  type?: Type7;
+  type?: Type9;
 }
 export interface Failure {
   code: Code1;
@@ -229,7 +269,7 @@ export interface Failure {
 export interface Hello {
   last_seq?: LastSeq;
   token: Token;
-  type: Type8;
+  type: Type10;
 }
 export interface Pause {
   paused: Paused;
@@ -241,12 +281,21 @@ export interface RequestNotes {
   language: Language1;
 }
 export interface RunningSession {
+  listen: Listen;
   meeting: Meeting;
+  mode: Mode;
   paused: Paused1;
+  speak: Speak;
 }
 export interface SearchResult {
   meeting: Meeting;
   segment: Segment;
+}
+/**
+ * The user's decision about a sentence. Without text it is discarded.
+ */
+export interface Send {
+  text: Text4;
 }
 /**
  * What the audio helper needs to send its sound to the engine.
@@ -256,10 +305,17 @@ export interface Session {
   audio_token: AudioToken;
   meeting: Meeting;
 }
+export interface SetMode {
+  mode: Mode1;
+}
 export interface StartSession {
+  listen?: Listen1;
   notes?: Notes1;
   notes_language?: NotesLanguage1;
   resume?: Resume;
+  review?: Review;
+  speak?: Speak1;
+  voice?: Voice;
 }
 export interface EngineStatus {
   features: Features;
