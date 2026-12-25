@@ -1,0 +1,42 @@
+# System
+.DS_Store
+Thumbs.db
+
+# Editors and local tools
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.local
+*.local.json
+
+# Dependencies and builds
+node_modules/
+dist/
+out/
+release/
+target/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+coverage/
+.coverage
+playwright-report/
+test-results/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Models, recordings and local data
+*.gguf
+*.safetensors
+*.onnx
+*.sqlite
+*.sqlite-*
+/models/
+/recordings/
+*.wav
+!**/tests/fixtures/*.wav
