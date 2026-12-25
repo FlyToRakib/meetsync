@@ -1,0 +1,64 @@
+{
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "meetings": "Meetings",
+    "actions": "Action items",
+    "dictionary": "Dictionary",
+    "settings": "Settings"
+  },
+  "service": {
+    "starting": "Starting",
+    "ready": "Ready",
+    "restarting": "Reconnecting",
+    "failed": "Not running"
+  },
+  "home": {
+    "title": "Welcome to MeetSync",
+    "intro": "Check that your computer is ready. Meeting notes will be the first feature.",
+    "computer": "Your computer",
+    "checking": "Checking your computer…",
+    "chip": "Processor",
+    "memory": "Memory",
+    "gpu": "Graphics",
+    "gpuMemory": "{{size}} GB graphics memory",
+    "noGpu": "No supported graphics card",
+    "gigabytes": "{{size}} GB",
+    "profile": {
+      "light": "This computer should be able to write notes after a meeting. Live voice needs a stronger graphics card.",
+      "standard": "This computer should be able to run notes and live voice. Speed will be tested when you add a feature.",
+      "high": "This computer should be able to run every feature. Speed will be tested when you add a feature."
+    }
+  },
+  "microphone": {
+    "title": "Microphone",
+    "choose": "Microphone",
+    "default": "System default",
+    "test": "Test microphone",
+    "stop": "Stop test",
+    "level": "Microphone level",
+    "hint": "Speak normally. The bar should move. Nothing is recorded.",
+    "denied": "MeetSync can't hear you. Microphone access is off. Turn it on in your system's privacy settings.",
+    "microphone_unavailable": "This microphone couldn't be opened. Choose another one or close other apps using it.",
+    "microphone_lost": "The microphone was disconnected. Choose another one.",
+    "devices_unavailable": "Your audio devices couldn't be read. Reconnect them and try again."
+  },
+  "failure": {
+    "title": "Part of MeetSync stopped working",
+    "engine": "The MeetSync engine couldn't start.",
+    "audio": "The audio helper couldn't start.",
+    "retry": "Try again"
+  },
+  "empty": {
+    "meetings": "Your meeting notes will appear here.",
+    "actions": "Tasks from your meetings will appear here.",
+    "dictionary": "Names and terms you want to keep unchanged will appear here."
+  },
+  "settings": {
+    "language": "App language",
+    "theme": "Theme",
+    "system": "Same as computer",
+    "light": "Light",
+    "dark": "Dark"
+  }
+}

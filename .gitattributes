@@ -1,0 +1,6 @@
+* text=auto eol=lf
+docs/MeetSync.md text eol=crlf
+*.png binary
+*.icns binary
+*.ico binary
+*.woff2 binary

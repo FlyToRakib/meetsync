@@ -1,0 +1,217 @@
+{
+  "$defs": {
+    "EngineReady": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/EngineStatus"
+        },
+        "type": {
+          "const": "engine_ready",
+          "default": "engine_ready",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "EngineReady",
+      "type": "object"
+    },
+    "EngineStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "hardware": {
+          "$ref": "#/$defs/Hardware"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "hardware"
+      ],
+      "title": "EngineStatus",
+      "type": "object"
+    },
+    "Event": {
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "discriminator": {
+            "mapping": {
+              "engine_ready": "#/$defs/EngineReady",
+              "resync_required": "#/$defs/ResyncRequired"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/EngineReady"
+            },
+            {
+              "$ref": "#/$defs/ResyncRequired"
+            }
+          ],
+          "title": "Body"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq",
+        "body"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "Hardware": {
+      "additionalProperties": false,
+      "description": "What this computer has. `profile` is a suggestion until models are tested on it.",
+      "properties": {
+        "accelerator": {
+          "enum": [
+            "metal",
+            "cuda",
+            "cpu"
+          ],
+          "title": "Accelerator",
+          "type": "string"
+        },
+        "chip": {
+          "title": "Chip",
+          "type": "string"
+        },
+        "driver_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Driver Version"
+        },
+        "gpu_memory_gb": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gpu Memory Gb"
+        },
+        "gpu_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gpu Name"
+        },
+        "memory_gb": {
+          "title": "Memory Gb",
+          "type": "number"
+        },
+        "profile": {
+          "enum": [
+            "light",
+            "standard",
+            "high"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "system": {
+          "title": "System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "chip",
+        "memory_gb",
+        "accelerator",
+        "gpu_name",
+        "gpu_memory_gb",
+        "driver_version",
+        "profile"
+      ],
+      "title": "Hardware",
+      "type": "object"
+    },
+    "Hello": {
+      "additionalProperties": false,
+      "description": "First WebSocket message from the app.",
+      "properties": {
+        "last_seq": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Last Seq",
+          "type": "integer"
+        },
+        "token": {
+          "title": "Token",
+          "type": "string"
+        },
+        "type": {
+          "const": "hello",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "token"
+      ],
+      "title": "Hello",
+      "type": "object"
+    },
+    "ResyncRequired": {
+      "additionalProperties": false,
+      "description": "Missed events are no longer available, so the app must reload its state.",
+      "properties": {
+        "type": {
+          "const": "resync_required",
+          "default": "resync_required",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "ResyncRequired",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Root used only to generate one schema file.",
+  "properties": {
+    "event": {
+      "$ref": "#/$defs/Event"
+    },
+    "hello": {
+      "$ref": "#/$defs/Hello"
+    },
+    "status": {
+      "$ref": "#/$defs/EngineStatus"
+    }
+  },
+  "required": [
+    "status",
+    "hello",
+    "event"
+  ],
+  "title": "Contracts",
+  "type": "object"
+}

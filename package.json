@@ -1,0 +1,35 @@
+{
+  "name": "meetsync",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.8.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "setup": "pnpm install && pnpm setup:engine && pnpm setup:audio",
+    "setup:engine": "uv sync --project engine",
+    "setup:audio": "cargo build --manifest-path audio-helper/Cargo.toml",
+    "dev": "pnpm --filter @meetsync/desktop dev",
+    "build": "pnpm --filter @meetsync/desktop build",
+    "contracts": "uv run --project engine python -m meetsync.api.schema contracts/schema.json && json2ts -i contracts/schema.json -o contracts/index.ts --additionalProperties false",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "pnpm --filter @meetsync/desktop typecheck",
+    "test": "pnpm --filter @meetsync/desktop test",
+    "test:e2e": "pnpm --filter @meetsync/desktop test:e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "json-schema-to-typescript": "^16.0.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}
