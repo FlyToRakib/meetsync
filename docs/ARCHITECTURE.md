@@ -4,7 +4,7 @@ How MeetSync is built and how it behaves when things go wrong. Product scope is 
 
 Speed and memory figures here are targets or estimates. Measured results are in [decisions](decisions/0001-models-and-measurements.md).
 
-**Not in version 0.1:** speaker labels, automatic updates, signed installers, echo and noise cleanup, faster playback when behind, and changing the hardware profile by hand. They are described here as the plan.
+**Not in version 0.2:** automatic installation of updates (the app only says that there is one), signed installers, echo and noise cleanup, faster playback when behind, and changing the hardware profile by hand. They are described here as the plan.
 
 ## 1. Supported computers
 
@@ -193,6 +193,7 @@ Only finished sentences are spoken. Partial text appears as captions, because sp
 | Better English, translation and notes | Gemma 4 E2B | llama.cpp | llama.cpp |
 | English voice | Kokoro-82M | ONNX Runtime, CPU | ONNX Runtime, CPU |
 | Bangla voice | VITS | ONNX Runtime, CPU | ONNX Runtime, CPU |
+| Telling speakers apart | CAM++ | ONNX Runtime, CPU | ONNX Runtime, CPU |
 
 One Gemma model corrects, translates and writes notes, which keeps memory use low. Every result is compared with the original for numbers and for "not". If they differ, it is tried once more. After that, corrected English falls back to the user's own words, a translation waits for the user's decision, and a note is marked "Please check".
 

@@ -21,6 +21,7 @@ from meetsync.api.messages import (
     MeetingDetail,
     Notes,
     Pause,
+    Person,
     Rename,
     RequestNotes,
     RunningSession,
@@ -164,6 +165,10 @@ def create_routes(service: Service) -> APIRouter:
     @routes.patch("/meetings/{meeting_id}")
     async def rename(meeting_id: int, change: Rename) -> Meeting:
         return service.rename(meeting_id, change.title)
+
+    @routes.put("/meetings/{meeting_id}/speakers")
+    async def name_speaker(meeting_id: int, speaker: Person) -> Meeting:
+        return service.name_speaker(meeting_id, speaker)
 
     @routes.delete("/meetings/{meeting_id}")
     async def delete(meeting_id: int) -> None:

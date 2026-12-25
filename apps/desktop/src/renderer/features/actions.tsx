@@ -1,6 +1,7 @@
 import type { ActionItem } from '@contracts';
 import { useTranslation } from 'react-i18next';
 import { Checkbox, Empty } from '@/components/ui';
+import { ownerName } from '@/lib/people';
 import { engine, refresh, useEngine } from '@/lib/store';
 
 export function Actions() {
@@ -14,7 +15,15 @@ export function Actions() {
         const { bangla, english, owner, deadline } = item;
         const text = (i18n.language === 'bn' ? (bangla ?? english) : (english ?? bangla)) ?? '';
         const about = [
-          owner && t(`owner.${owner}`, { defaultValue: owner }),
+          owner &&
+            ownerName(
+              owner,
+              [
+                { number: 0, name: '' },
+                { number: 1, name: '' },
+              ],
+              t,
+            ),
           deadline,
           item.meeting_title || t('meetings.untitled'),
         ];

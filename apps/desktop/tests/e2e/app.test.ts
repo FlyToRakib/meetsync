@@ -61,6 +61,12 @@ test('shows notes with their proof and finds words', async () => {
   await page.getByRole('button', { name: 'Show in transcript' }).click();
   await expect(page.locator('li:focus')).toContainText('এক হাজার ডলার');
 
+  await page.getByLabel('Client 2').fill('Sara');
+  await page.getByLabel('Client 2').blur();
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Please send the offer.' }),
+  ).toContainText('Sara');
+
   await page.getByRole('button', { name: 'Edit' }).click();
   await page.getByLabel('Summary').fill('We agreed on the price.');
   await page.getByRole('button', { name: 'Save' }).click();

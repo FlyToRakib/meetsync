@@ -37,9 +37,13 @@ export type EndMs = number;
 export type Id2 = number;
 export type Language = "bn" | "en";
 export type OtherText = string | null;
+export type Speaker = number | null;
 export type StartMs = number;
 export type Text1 = string;
 export type Segments = Segment[];
+export type Name = string;
+export type Number = number;
+export type Speakers = Person[];
 export type Body =
   | EngineReady
   | ResyncRequired
@@ -130,6 +134,7 @@ export interface Contracts {
   failure: Failure;
   hello: Hello;
   pause: Pause;
+  person: Person;
   rename: Rename;
   request_notes: RequestNotes;
   running: RunningSession;
@@ -159,6 +164,7 @@ export interface MeetingDetail {
   english_notes: Notes | null;
   meeting: Meeting;
   segments: Segments;
+  speakers: Speakers;
 }
 export interface Notes {
   check_summary?: CheckSummary;
@@ -193,8 +199,16 @@ export interface Segment {
   id: Id2;
   language: Language;
   other_text: OtherText;
+  speaker?: Speaker;
   start_ms: StartMs;
   text: Text1;
+}
+/**
+ * One of the other people in a meeting. The name is empty until the user gives one.
+ */
+export interface Person {
+  name: Name;
+  number: Number;
 }
 export interface Event {
   body: Body;

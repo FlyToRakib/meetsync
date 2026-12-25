@@ -60,6 +60,8 @@ export interface AppState {
   audio: ServiceState;
   connection: EngineConnection | null;
   live: LiveSession | null;
+  /** A newer version that can be downloaded. */
+  update: string | null;
 }
 
 export type MicrophoneAccess = 'granted' | 'denied';

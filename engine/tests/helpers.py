@@ -85,6 +85,14 @@ class Beep:
         return Sound(24_000, np.full(240, 0.5, dtype=np.float32))
 
 
+class ByPitch:
+    """Two voices: loud and quiet."""
+
+    def print(self, audio: Audio) -> Any:
+        loud = float(np.abs(audio).max()) > 0.6
+        return np.array([loud, not loud], dtype=np.float32)
+
+
 class FakeModels:
     def recognizer(self) -> SameSentence:
         return SameSentence()
@@ -94,6 +102,9 @@ class FakeModels:
 
     def detector(self) -> LoudIsSpeech:
         return LoudIsSpeech()
+
+    def voice_printer(self) -> "ByPitch":
+        return ByPitch()
 
     def english_voice(self, name: str) -> Beep:
         return Beep()

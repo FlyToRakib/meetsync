@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from meetsync.api.messages import MeetingDetail, NoteKind, Segment, Speech
+from meetsync.notes.people import owner_name, speaker_name
 
 HEADINGS: dict[Speech, dict[NoteKind | str, str]] = {
     "en": {
@@ -52,6 +53,7 @@ def clock(ms: int) -> str:
 
 def to_markdown(detail: MeetingDetail, language: Speech) -> str:
     words = HEADINGS[language]
+    you, client = words["microphone_speaker"], words["meeting_speaker"]
     notes = detail.bangla_notes if language == "bn" else detail.english_notes
     started = datetime.fromisoformat(detail.meeting.started_at).astimezone()
     title = (notes.title if notes else "") or detail.meeting.title or words["meeting"]
@@ -64,10 +66,7 @@ def to_markdown(detail: MeetingDetail, language: Speech) -> str:
                 continue
             lines += [f"## {words[kind]}", ""]
             for item in items:
-                owner = {
-                    "You": words["microphone_speaker"],
-                    "Client": words["meeting_speaker"],
-                }.get(item.owner or "", item.owner)
+                owner = item.owner and owner_name(item.owner, detail.speakers, you, client)
                 extra = [part for part in (owner, item.deadline) if part]
                 if item.check:
                     extra.append(words["check"])
@@ -77,7 +76,7 @@ def to_markdown(detail: MeetingDetail, language: Speech) -> str:
     lines += [f"## {words['transcript']}", ""]
 
     def say(segment: Segment) -> str:
-        speaker = words[f"{segment.channel}_speaker"]
+        speaker = speaker_name(segment, detail.speakers, you, client)
         line = f"**{speaker}** {clock(segment.start_ms)}: {segment.text}"
         return f"{line} ({segment.other_text})  " if segment.other_text else f"{line}  "
 

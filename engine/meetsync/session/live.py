@@ -11,6 +11,7 @@ from meetsync.session.echo import is_echo
 from meetsync.speech.detector import Audio, Detector
 from meetsync.speech.recognizer import Language, Recognized, Recognizer
 from meetsync.speech.segmenter import Segmenter, Utterance
+from meetsync.speech.speakers import Speakers
 from meetsync.storage.store import Store
 
 log = logging.getLogger(__name__)
@@ -32,6 +33,7 @@ class LiveMeeting:
         on_backlog: Callable[[bool], None],
         languages: dict[Channel, Language | None] | None = None,
         offset_ms: int = 0,
+        speakers: Speakers | None = None,
     ) -> None:
         self.meeting = meeting
         self.paused = False
@@ -40,6 +42,7 @@ class LiveMeeting:
         self._on_segment = on_segment
         self._on_backlog = on_backlog
         self._languages = languages or {}
+        self._speakers = speakers
         self._segmenters: dict[Channel, Segmenter] = {
             "microphone": Segmenter(new_detector()),
             "meeting": Segmenter(new_detector()),
@@ -113,11 +116,25 @@ class LiveMeeting:
             self._waiting_ms -= utterance.end_ms - utterance.start_ms
             self._report_backlog()
 
+    def _speaker(self, audio: Audio) -> int | None:
+        """Who spoke. The words matter more, so a failure here is not an error."""
+        if self._speakers is None:
+            return None
+        try:
+            return self._speakers.number(audio)
+        except Exception:
+            log.exception("A voice could not be compared")
+            return None
+
     async def _save(self, channel: Channel, utterance: Utterance, found: Recognized) -> None:
         if channel == "microphone" and is_echo(
             found.text, utterance.start_ms, utterance.end_ms, self._recent
         ):
             return
+        speaker = None
+        if channel == "meeting":
+            loop = asyncio.get_running_loop()
+            speaker = await loop.run_in_executor(self._thread, self._speaker, utterance.audio)
         segment = await asyncio.to_thread(
             self._store.add_segment,
             self.meeting.id,
@@ -127,6 +144,8 @@ class LiveMeeting:
             found.language,
             found.text,
             found.confidence,
+            None,
+            speaker,
         )
         if channel == "meeting":
             self._recent = [*self._recent[1 - RECENT_MEETING_SEGMENTS :], segment]

@@ -25,6 +25,7 @@ import {
 import { installEngine } from './install';
 import { audioHelper, engineFiles } from './paths';
 import { SessionController } from './session';
+import { findUpdate } from './updates';
 import { Service } from './supervisor';
 import {
   APP_ORIGIN,
@@ -41,7 +42,13 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
-const state: AppState = { engine: 'starting', audio: 'starting', connection: null, live: null };
+const state: AppState = {
+  engine: 'starting',
+  audio: 'starting',
+  connection: null,
+  live: null,
+  update: null,
+};
 let engine: Service;
 let audio: Service;
 
@@ -211,6 +218,9 @@ if (app.requestSingleInstanceLock()) {
     show();
     void startEngine();
     audio.start();
+    void findUpdate().then((version) => {
+      if (version) update({ update: version });
+    });
     app.on('activate', show);
   });
 

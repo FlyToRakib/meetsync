@@ -1,9 +1,10 @@
-import type { Segment, VoiceState } from '@contracts';
+import type { Segment, Person, VoiceState } from '@contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LiveSession, VoiceMode } from '@shared/ipc';
 import { Button, Confirm, Message } from '@/components/ui';
 import { clock } from '@/lib/format';
+import { clientName, heardSpeakers } from '@/lib/people';
 import { engine, useStore } from '@/lib/store';
 import { LevelBar } from './microphone';
 
@@ -94,7 +95,15 @@ function Review({ voice }: { voice: VoiceState }) {
   );
 }
 
-function Sentence({ segment, voice }: { segment: Segment; voice: VoiceState | undefined }) {
+function Sentence({
+  segment,
+  voice,
+  speakers,
+}: {
+  segment: Segment;
+  voice: VoiceState | undefined;
+  speakers: Person[];
+}) {
   const { t } = useTranslation();
   const mine = segment.channel === 'microphone';
   const heard = mine ? (voice?.text ?? segment.other_text) : null;
@@ -102,7 +111,7 @@ function Sentence({ segment, voice }: { segment: Segment; voice: VoiceState | un
     <li className="py-3">
       <p className="flex justify-between text-muted">
         <span className="font-medium">
-          {t(mine ? 'live.you' : 'live.client')}{' '}
+          {mine ? t('live.you') : clientName(segment.speaker, speakers, t)}{' '}
           <span className="font-normal tabular-nums">{clock(segment.start_ms)}</span>
         </span>
         {voice && <span>{t(`live.state.${voice.state}`)}</span>}
@@ -135,6 +144,7 @@ function Transcript() {
   const { t } = useTranslation();
   const segments = useStore((state) => state.segments);
   const voices = useStore((state) => state.voices);
+  const speakers = heardSpeakers(segments);
   const list = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
 
@@ -158,7 +168,12 @@ function Transcript() {
       >
         <ul className="mx-auto max-w-3xl divide-y divide-border">
           {segments.map((segment) => (
-            <Sentence key={segment.id} segment={segment} voice={voices[segment.id]} />
+            <Sentence
+              key={segment.id}
+              segment={segment}
+              voice={voices[segment.id]}
+              speakers={speakers}
+            />
           ))}
         </ul>
         {segments.length === 0 && (

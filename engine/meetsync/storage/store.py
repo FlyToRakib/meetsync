@@ -14,6 +14,7 @@ from meetsync.api.messages import (
     Meeting,
     NotesLanguage,
     NotesState,
+    Person,
     SearchResult,
     Segment,
 )
@@ -27,7 +28,10 @@ class NewActionItem(BaseModel):
 
 
 MEETING = "m.id, m.title, m.started_at, m.ended_at, m.notes_language, m.notes_state"
-SEGMENT = "s.id, s.channel, s.start_ms, s.end_ms, s.language, s.text, s.other_text, s.confidence"
+SEGMENT = (
+    "s.id, s.channel, s.start_ms, s.end_ms, s.language, s.text, s.other_text, s.confidence, "
+    "s.speaker"
+)
 ACTION_FIELDS = ("id", "meeting_id", "meeting_title", "owner", "deadline", "done")
 SEARCH_LIMIT = 100
 
@@ -110,11 +114,12 @@ class Store:
         words: str,
         confidence: float,
         other_text: str | None = None,
+        speaker: int | None = None,
     ) -> Segment:
         identity = self._write(
             "INSERT INTO segments (meeting_id, channel, start_ms, end_ms, language, text, "
-            "other_text, confidence) VALUES (:meeting, :channel, :start, :end, :language, "
-            ":text, :other, :confidence)",
+            "other_text, confidence, speaker) VALUES (:meeting, :channel, :start, :end, :language, "
+            ":text, :other, :confidence, :speaker)",
             meeting=meeting_id,
             channel=channel,
             start=start_ms,
@@ -123,6 +128,7 @@ class Store:
             text=words,
             other=other_text,
             confidence=confidence,
+            speaker=speaker,
         )
         return Segment(
             id=identity,
@@ -133,6 +139,7 @@ class Store:
             text=words,
             other_text=other_text,
             confidence=confidence,
+            speaker=speaker,
         )
 
     def set_other_text(self, segment_id: int, other_text: str) -> None:
@@ -146,6 +153,24 @@ class Store:
             id=meeting_id,
         )
         return [Segment(**row) for row in rows]
+
+    def speakers(self, meeting_id: int) -> list[Person]:
+        rows = self._rows(
+            "SELECT DISTINCT s.speaker AS number, COALESCE(n.name, '') AS name FROM segments s "
+            "LEFT JOIN speakers n ON n.meeting_id = s.meeting_id AND n.number = s.speaker "
+            "WHERE s.meeting_id = :id AND s.speaker IS NOT NULL ORDER BY s.speaker",
+            id=meeting_id,
+        )
+        return [Person(**row) for row in rows]
+
+    def name_speaker(self, meeting_id: int, number: int, name: str) -> None:
+        self._write(
+            "INSERT INTO speakers (meeting_id, number, name) VALUES (:id, :number, :name) "
+            "ON CONFLICT (meeting_id, number) DO UPDATE SET name = excluded.name",
+            id=meeting_id,
+            number=number,
+            name=name,
+        )
 
     def search(self, words: str) -> list[SearchResult]:
         query = search_query(words)

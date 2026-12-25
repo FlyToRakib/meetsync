@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Tells the other people in a meeting apart, and lets you name them
+- Says when a new version can be downloaded
+
 ## 0.1.0
 
 - Live transcript of your microphone and the meeting's sound

@@ -520,11 +520,19 @@
           },
           "title": "Segments",
           "type": "array"
+        },
+        "speakers": {
+          "items": {
+            "$ref": "#/$defs/Person"
+          },
+          "title": "Speakers",
+          "type": "array"
         }
       },
       "required": [
         "meeting",
         "segments",
+        "speakers",
         "bangla_notes",
         "english_notes"
       ],
@@ -687,6 +695,27 @@
       "title": "Pause",
       "type": "object"
     },
+    "Person": {
+      "additionalProperties": false,
+      "description": "One of the other people in a meeting. The name is empty until the user gives one.",
+      "properties": {
+        "name": {
+          "maxLength": 100,
+          "title": "Name",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "number",
+        "name"
+      ],
+      "title": "Person",
+      "type": "object"
+    },
     "Rename": {
       "additionalProperties": false,
       "properties": {
@@ -837,6 +866,18 @@
             }
           ],
           "title": "Other Text"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker"
         },
         "start_ms": {
           "title": "Start Ms",
@@ -1173,6 +1214,9 @@
     "pause": {
       "$ref": "#/$defs/Pause"
     },
+    "person": {
+      "$ref": "#/$defs/Person"
+    },
     "rename": {
       "$ref": "#/$defs/Rename"
     },
@@ -1217,6 +1261,7 @@
     "failure",
     "term",
     "rename",
+    "person",
     "request_notes",
     "pause",
     "set_mode",

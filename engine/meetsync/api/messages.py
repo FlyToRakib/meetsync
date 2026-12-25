@@ -63,6 +63,15 @@ class Segment(Message):
     # What the client heard, or the translation that the user read.
     other_text: str | None
     confidence: float
+    # Which of the other people spoke. None for the user, or when it could not be heard.
+    speaker: int | None = None
+
+
+class Person(Message):
+    """One of the other people in a meeting. The name is empty until the user gives one."""
+
+    number: int
+    name: Annotated[str, Field(max_length=100)]
 
 
 class Meeting(Message):
@@ -96,6 +105,7 @@ class Notes(Message):
 class MeetingDetail(Message):
     meeting: Meeting
     segments: list[Segment]
+    speakers: list[Person]
     bangla_notes: Notes | None
     english_notes: Notes | None
 
@@ -292,6 +302,7 @@ class Contracts(Message):
     failure: Failure
     term: Term
     rename: Rename
+    person: Person
     request_notes: RequestNotes
     pause: Pause
     set_mode: SetMode

@@ -26,12 +26,32 @@ export function Failure() {
   );
 }
 
+function Update() {
+  const { t } = useTranslation();
+  const version = useStore((state) => state.services.update);
+  if (!version) return null;
+  return (
+    <Message>
+      {t('update.available', { version })}{' '}
+      <a
+        className="font-medium text-accent underline"
+        href={`https://github.com/FlyToRakib/meetsync/releases/tag/v${version}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {t('update.get')}
+      </a>
+    </Message>
+  );
+}
+
 export function Home({ onOpen }: { onOpen: (id: number) => void }) {
   const { t } = useTranslation();
   const { value: meetings } = useEngine<Meeting[]>('/meetings');
   return (
     <div className="flex flex-col gap-6">
       <Failure />
+      <Update />
       <Card title={t('setup.title')}>
         <SessionSetup />
       </Card>

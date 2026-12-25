@@ -51,7 +51,7 @@
     "shortcuts": "Shortcuts",
     "shortcutsHint": "These work in every app while a meeting is running.",
     "privacy": "Privacy",
-    "privacyText": "Everything runs on this computer. Sound is never saved. MeetSync uses the internet only to download the parts you choose."
+    "privacyText": "Everything runs on this computer. Sound is never saved. MeetSync uses the internet only to download the parts you choose and to check for a new version."
   },
   "computer": {
     "checking": "Checking your computer…",
@@ -186,7 +186,8 @@
       "sent": "Sent ✓",
       "not_sent": "Not sent",
       "failed": "Couldn't correct, not sent"
-    }
+    },
+    "clientNumber": "Client {{number}}"
   },
   "meetings": {
     "untitled": "Meeting without a title",
@@ -246,5 +247,13 @@
     "new": "New name or term",
     "add": "Add",
     "remove": "Remove {{word}}"
+  },
+  "people": {
+    "title": "People",
+    "hint": "Voices are told apart by sound, which is not always right. Give each one a name."
+  },
+  "update": {
+    "available": "MeetSync {{version}} is available.",
+    "get": "Download it"
   }
 }

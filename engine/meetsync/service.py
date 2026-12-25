@@ -27,6 +27,7 @@ from meetsync.api.messages import (
     NotesLanguage,
     NotesProgress,
     NotesState,
+    Person,
     RunningSession,
     Segment,
     SegmentAdded,
@@ -52,6 +53,7 @@ from meetsync.session.live import LiveMeeting
 from meetsync.session.voices import Voice, VoiceOptions, Voices
 from meetsync.speech.detector import Audio, Detector, SileroDetector
 from meetsync.speech.recognizer import Recognizer, TwoLanguages
+from meetsync.speech.speakers import CamPlus, Speakers, VoicePrinter
 from meetsync.storage.store import Store
 from meetsync.voice.bangla import BanglaVoice
 from meetsync.voice.english import EnglishVoice
@@ -81,6 +83,7 @@ class Models(Protocol):
     def recognizer(self) -> Recognizer: ...
     def text_model(self, context: int) -> RunningTextModel: ...
     def detector(self) -> Detector: ...
+    def voice_printer(self) -> VoicePrinter: ...
     def english_voice(self, name: VoiceName) -> Voice: ...
     def bangla_voice(self) -> Voice: ...
 
@@ -115,6 +118,9 @@ class InstalledModels:
 
     def detector(self) -> Detector:
         return SileroDetector()
+
+    def voice_printer(self) -> VoicePrinter:
+        return CamPlus(self._library.path("speakers") / "model.onnx")
 
     def _pronunciation(self) -> Path:
         return self._library.path("pronunciation") / "g2p_en" / "checkpoint20.npz"
@@ -254,6 +260,7 @@ class Service:
             await self._pause_notes()
             try:
                 recognizer = await asyncio.to_thread(self._models.recognizer)
+                printer = await asyncio.to_thread(self._models.voice_printer)
             except Exception as error:
                 log.exception("Speech recognition did not start")
                 raise ServiceError("recognition_failed") from error
@@ -273,6 +280,10 @@ class Service:
                 meeting = self.store.reopen_meeting(options.resume)
                 elapsed = datetime.now(UTC) - datetime.fromisoformat(meeting.started_at)
                 offset_ms = int(elapsed.total_seconds() * 1000)
+
+            # After a restart the earlier voices are gone, so new numbers are used.
+            known = self.store.speakers(meeting.id)
+            speakers = Speakers(printer, known[-1].number + 1 if known else 1)
 
             def show(segment: Segment) -> None:
                 self.bus.publish(SegmentAdded(meeting_id=meeting.id, segment=segment))
@@ -307,6 +318,7 @@ class Service:
                 show,
                 show_behind,
                 offset_ms=offset_ms,
+                speakers=speakers,
             )
             self._notes_after = options.notes
         finally:
@@ -409,12 +421,18 @@ class Service:
         return MeetingDetail(
             meeting=self.store.meeting(meeting_id),
             segments=self.store.segments(meeting_id),
+            speakers=self.store.speakers(meeting_id),
             bangla_notes=read("bn"),
             english_notes=read("en"),
         )
 
     def rename(self, meeting_id: int, title: str) -> Meeting:
         self.store.rename_meeting(meeting_id, title)
+        return self._changed(meeting_id)
+
+    def name_speaker(self, meeting_id: int, speaker: Person) -> Meeting:
+        self.store.meeting(meeting_id)
+        self.store.name_speaker(meeting_id, speaker.number, speaker.name.strip())
         return self._changed(meeting_id)
 
     def delete(self, meeting_id: int) -> None:

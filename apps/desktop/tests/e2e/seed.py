@@ -11,7 +11,10 @@ store = Store(open_database(Path(sys.argv[1]) / "meetsync.sqlite"))
 meeting = store.create_meeting("both")
 store.rename_meeting(meeting.id, "Website project")
 question = store.add_segment(
-    meeting.id, "meeting", 0, 3000, "en", "How much will the website cost?", 0.9, "খরচ কত হবে?"
+    meeting.id, "meeting", 0, 3000, "en", "How much will the website cost?", 0.9, "খরচ কত হবে?", 1
+)
+store.add_segment(
+    meeting.id, "meeting", 8000, 9000, "en", "Please send the offer.", 0.9, None, 2
 )
 answer = store.add_segment(
     meeting.id, "microphone", 4000, 7000, "bn", "এক হাজার ডলার লাগবে।", 0.9, "It will cost $1,000."

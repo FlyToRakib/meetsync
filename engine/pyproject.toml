@@ -1,6 +1,6 @@
 [project]
 name = "meetsync-engine"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local engine for MeetSync"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
@@ -9,6 +9,7 @@ dependencies = [
   "ctranslate2>=4.9.5",
   "fastapi>=0.120",
   "faster-whisper>=1.2.1",
+  "kaldi-native-fbank>=1.22",
   "numpy>=2",
   "onnxruntime>=1.22",
   "psutil>=7",

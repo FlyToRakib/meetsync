@@ -5,11 +5,12 @@ MeetSync is a private AI meeting assistant for Mac and Windows. It:
 - writes meeting notes in Bangla, English or both, each linked to the words that prove it
 - **Better English:** you speak imperfect English or Bangla, and your client hears correct English
 - shows and speaks what your client says in Bangla
+- tells the other people in the meeting apart
 - finds anything that was said, and collects your tasks from every meeting
 
 AI runs on your own computer. There are no paid AI services, and your meetings are never uploaded.
 
-**Status: early version (0.1).** It is ready to try, but not yet proven in real calls or on an NVIDIA card. See [what was measured](docs/decisions/0001-models-and-measurements.md), and check important notes yourself.
+**Status: early version (0.2).** It is ready to try, but not yet proven in real calls or on an NVIDIA card. See [what was measured](docs/decisions/0001-models-and-measurements.md), and check important notes yourself.
 
 ## Supported computers
 

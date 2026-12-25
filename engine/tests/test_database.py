@@ -39,7 +39,7 @@ def test_failed_update_restores_the_data(tmp_path: Path) -> None:
     (broken / "versions" / "9999_broken.py").write_text(
         "from alembic import op\n"
         "revision = '9999'\n"
-        "down_revision = '0002'\n"
+        "down_revision = '0003'\n"
         "def upgrade():\n"
         "    op.execute('DELETE FROM settings')\n"
         "    op.execute('COMMIT')\n"

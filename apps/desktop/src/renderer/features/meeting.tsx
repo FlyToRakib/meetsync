@@ -1,9 +1,10 @@
-import type { Meeting, MeetingDetail, NoteItem, Notes, Segment } from '@contracts';
+import type { Meeting, MeetingDetail, NoteItem, Notes, Segment, Person } from '@contracts';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Confirm, Message, Progress, Select } from '@/components/ui';
+import { Button, Confirm, Input, Message, Progress, Select } from '@/components/ui';
 import { clock, dateTime } from '@/lib/format';
+import { clientName, ownerName } from '@/lib/people';
 import { engine, refresh, useEngine, useStore } from '@/lib/store';
 import { FeatureDownload } from './downloads';
 
@@ -34,12 +35,9 @@ function NotesProgress({ meeting }: { meeting: Meeting }) {
   );
 }
 
-function Item({ item }: { item: NoteItem }) {
+function Item({ item, speakers }: { item: NoteItem; speakers: Person[] }) {
   const { t } = useTranslation();
-  const extra = [
-    item.owner && t(`owner.${item.owner}`, { defaultValue: item.owner }),
-    item.deadline,
-  ]
+  const extra = [item.owner && ownerName(item.owner, speakers, t), item.deadline]
     .filter(Boolean)
     .join(' · ');
   return (
@@ -64,7 +62,15 @@ function Item({ item }: { item: NoteItem }) {
   );
 }
 
-function NotesView({ notes, language }: { notes: Notes; language: Language }) {
+function NotesView({
+  notes,
+  language,
+  speakers,
+}: {
+  notes: Notes;
+  language: Language;
+  speakers: Person[];
+}) {
   const { t } = useTranslation();
   return (
     <div lang={language} className="flex flex-col gap-5">
@@ -82,7 +88,7 @@ function NotesView({ notes, language }: { notes: Notes; language: Language }) {
             <h2 className="mb-1 font-semibold">{t(`noteKind.${kind}`)}</h2>
             <ul className="flex flex-col gap-3">
               {items.map((item, index) => (
-                <Item key={index} item={item} />
+                <Item key={index} item={item} speakers={speakers} />
               ))}
             </ul>
           </section>
@@ -203,7 +209,7 @@ function NotesPanel({ detail }: { detail: MeetingDetail }) {
               }}
             />
           ) : (
-            <NotesView notes={notes} language={language} />
+            <NotesView notes={notes} language={language} speakers={detail.speakers} />
           )}
         </>
       )}
@@ -246,7 +252,37 @@ function NotesPanel({ detail }: { detail: MeetingDetail }) {
   );
 }
 
-function Transcript({ segments }: { segments: Segment[] }) {
+/** Names for the voices that were told apart. */
+function People({ meeting, speakers }: { meeting: number; speakers: Person[] }) {
+  const { t } = useTranslation();
+  if (speakers.length === 0) return null;
+  return (
+    <div className="mb-6 flex flex-col gap-2 border-b border-border pb-5">
+      <h2 className="font-semibold">{t('people.title')}</h2>
+      <p className="text-muted">{t('people.hint')}</p>
+      <div className="grid grid-cols-2 gap-3">
+        {speakers.map(({ number, name }) => (
+          <Input
+            key={`${number} ${name}`}
+            label={speakers.length > 1 ? t('live.clientNumber', { number }) : t('live.client')}
+            defaultValue={name}
+            maxLength={100}
+            onBlur={({ target }) => {
+              if (target.value.trim() !== name) {
+                void engine('PUT', `/meetings/${meeting}/speakers`, {
+                  number,
+                  name: target.value,
+                });
+              }
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Transcript({ segments, speakers }: { segments: Segment[]; speakers: Person[] }) {
   const { t } = useTranslation();
   if (segments.length === 0) return <p className="text-muted">{t('meetings.noSpeech')}</p>;
   return (
@@ -260,7 +296,9 @@ function Transcript({ segments }: { segments: Segment[] }) {
         >
           <p className="text-muted">
             <span className="font-medium">
-              {t(segment.channel === 'microphone' ? 'live.you' : 'live.client')}
+              {segment.channel === 'microphone'
+                ? t('live.you')
+                : clientName(segment.speaker, speakers, t)}
             </span>{' '}
             <span className="tabular-nums">{clock(segment.start_ms)}</span>
           </p>
@@ -359,7 +397,8 @@ export function MeetingPage({
               aria-label={t('live.transcript')}
               className="overflow-y-auto rounded-xl border border-border bg-surface p-6"
             >
-              <Transcript segments={detail.segments} />
+              <People meeting={id} speakers={detail.speakers} />
+              <Transcript segments={detail.segments} speakers={detail.speakers} />
             </section>
           </div>
         </>

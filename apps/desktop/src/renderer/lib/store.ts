@@ -33,7 +33,7 @@ const silent = { microphone: 0, meeting: 0 };
 const quiet = { client: false, user: false };
 
 export const useStore = create<Store>(() => ({
-  services: { engine: 'starting', audio: 'starting', connection: null, live: null },
+  services: { engine: 'starting', audio: 'starting', connection: null, live: null, update: null },
   status: null,
   devices: [],
   levels: silent,

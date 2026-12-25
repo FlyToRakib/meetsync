@@ -14,6 +14,18 @@ Date: 2026-12-25. Test computer: Mac M4, 16 GB. The RTX 3080 computer has not be
 
 The clips are read sentences from FLEURS, one clean voice at a time. Real meetings will be harder.
 
+## Telling speakers apart
+
+CAM++ from WeSpeaker compares each sentence with the voices heard before. It was measured on 118
+clips of 16 people reading in English (LibriSpeech).
+
+- Clips of 2.5 seconds: the same person scored 0.54 or more in 95% of pairs, and different people
+  scored 0.37 or less in 99%. The limit is 0.4.
+- Six made-up conversations of three people: always three voices, with no mix-ups.
+- About 0.1 seconds a sentence. Sentences under 1.5 seconds are not given a number.
+
+Real calls have compressed sound and people who talk at the same time, so more mistakes are likely.
+
 ## A complete meeting
 
 Seven sentences were sent to the real engine at normal speaking speed, with Better English, the

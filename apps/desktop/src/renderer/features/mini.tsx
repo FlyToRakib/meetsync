@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
+import { clientName, heardSpeakers } from '@/lib/people';
 import { useStore } from '@/lib/store';
 import { ClientHears, setMode } from './live';
 
@@ -10,6 +11,7 @@ export function Mini() {
   const segments = useStore((state) => state.segments);
   const voices = useStore((state) => state.voices);
   if (!live) return null;
+  const speakers = heardSpeakers(segments);
   return (
     <main className="flex h-screen flex-col gap-2 p-3">
       <h1 className="sr-only">{t('live.mini')}</h1>
@@ -19,7 +21,9 @@ export function Mini() {
           const mine = segment.channel === 'microphone';
           return (
             <li key={segment.id}>
-              <span className="text-muted">{t(mine ? 'live.you' : 'live.client')}: </span>
+              <span className="text-muted">
+                {mine ? t('live.you') : clientName(segment.speaker, speakers, t)}:{' '}
+              </span>
               {voices[segment.id]?.text ?? segment.other_text ?? segment.text}
             </li>
           );
