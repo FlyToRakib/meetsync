@@ -2,15 +2,26 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Where captured sound is sent.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Engine {
+    pub port: u16,
+    pub token: String,
+}
+
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(tag = "cmd", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Command {
     ListDevices,
-    /// Without a device, the system default microphone is used.
-    StartMeter {
-        device: Option<String>,
+    /// Without a microphone, the system default is used. Without an engine, only levels
+    /// are reported.
+    Start {
+        microphone: Option<String>,
+        meeting: bool,
+        engine: Option<Engine>,
     },
-    StopMeter,
+    Stop,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -33,7 +44,9 @@ pub struct Device {
 pub enum Event {
     Ready { version: &'static str },
     Devices { devices: Vec<Device> },
-    Level { peak: f32 },
+    Levels { microphone: f32, meeting: f32 },
+    Started,
+    Stopped,
     Error { code: ErrorCode, detail: String },
 }
 
@@ -43,7 +56,10 @@ pub enum ErrorCode {
     InvalidCommand,
     DevicesUnavailable,
     MicrophoneUnavailable,
+    /// Capture continues with the default microphone if there is one.
     MicrophoneLost,
+    MeetingAudioUnavailable,
+    EngineUnavailable,
 }
 
 #[cfg(test)]
@@ -58,8 +74,18 @@ mod tests {
             Command::ListDevices
         );
         assert_eq!(
-            parse(r#"{"cmd":"start_meter","device":null}"#).unwrap(),
-            Command::StartMeter { device: None }
+            parse(
+                r#"{"cmd":"start","microphone":null,"meeting":true,"engine":{"port":9,"token":"t"}}"#
+            )
+            .unwrap(),
+            Command::Start {
+                microphone: None,
+                meeting: true,
+                engine: Some(Engine {
+                    port: 9,
+                    token: "t".into()
+                })
+            }
         );
         assert!(parse(r#"{"cmd":"format_disk"}"#).is_err());
         assert!(parse("not json").is_err());
