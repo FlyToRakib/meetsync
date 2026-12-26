@@ -58,6 +58,16 @@ Measured on the Mac at normal speed on 2026-12-26, with seven sentences sent to 
   certain (0.7, or 0.5 and 0.9 after English and Bangla), which left none of 24, and 1 to 3 of 24
   English clips were taken for Bangla. At 3 seconds there were no mistakes.
 
+## Real loudspeakers and microphone
+
+Measured on the MacBook Air with its own speakers and microphone at 63% volume on 2026-12-26.
+
+- A client's voice and the Bangla voice were played aloud. Without echo cancellation the microphone
+  gave four false sentences, and with it none.
+- The original voice became 16 to 18 dB quieter during the Bangla voice, or silent when chosen, and
+  was back within about a second.
+- Both people talking at once was tested only with a simulated room.
+
 ## Not tested yet
 
 - A person's voice through a real microphone, and a real call in Meet, Zoom or Teams
