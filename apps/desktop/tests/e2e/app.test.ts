@@ -28,6 +28,7 @@ test.beforeEach(async () => {
   execFileSync(python, ['tests/e2e/seed.py', data]);
   app = await electron.launch({ args: ['.', `--user-data-dir=${data}`, '--lang=en-US'] });
   page = await app.firstWindow();
+  await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page.getByRole('complementary').getByRole('status')).toHaveText('Ready', {
     timeout: 30_000,
   });
@@ -46,9 +47,37 @@ test('starts and changes language', async () => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
 });
 
+test('guides a new user to the first meeting', async () => {
+  for (const theme of ['light', 'dark']) {
+    await go('Settings');
+    await page.getByLabel('Theme').selectOption(theme);
+    await page.getByRole('button', { name: 'Show the first-time guide' }).click();
+    for (const title of [
+      'Welcome to MeetSync',
+      'Download the MeetSync AI',
+      'Check your microphone',
+      'Your first meeting',
+    ]) {
+      await expect(page.getByRole('heading', { name: title })).toBeFocused();
+      if (title.startsWith('Download')) {
+        await expect(page.getByText(/one-time download/)).toBeVisible();
+      }
+      await page.screenshot({ path: `test-results/guide-${theme}-${title}.png` });
+      const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+      expect(violations, `${theme} ${title}`).toEqual([]);
+      await page.getByRole('button', { name: /Continue|Set up my first meeting/ }).click();
+    }
+    await expect(page.getByRole('heading', { name: 'Start a meeting' })).toBeVisible();
+  }
+  // It is shown only once.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Start a meeting' })).toBeVisible();
+});
+
 test('offers what is missing before a meeting can start', async () => {
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
   await expect(page.getByText(/one-time download/)).toBeVisible();
+  await expect(page.getByText('Download Meeting notes first.')).toBeVisible();
   await page.getByLabel('When I speak, my client hears').selectOption('english');
   await expect(page.getByLabel('Let me check each sentence first')).toBeVisible();
 });

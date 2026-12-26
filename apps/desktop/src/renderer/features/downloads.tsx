@@ -11,18 +11,21 @@ export function useFeature(name: FeatureName): FeatureStatus | undefined {
 }
 
 /** Offers the files that a feature needs, and follows the download. */
-export function FeatureDownload({ name }: { name: FeatureName }) {
+export function FeatureDownload({ name, title }: { name: FeatureName; title?: string }) {
   const { t } = useTranslation();
   const feature = useFeature(name);
+  const notes = useFeature('notes');
   const download = useStore((state) => state.download);
   if (!feature || feature.installed) return null;
   if (!feature.available) return <Message>{t('download.unavailable')}</Message>;
 
   const mine = download?.feature === name ? download : null;
   const busy = download?.state === 'running';
+  // With its own title it stands alone, outside a titled card.
+  const Heading = title ? 'h2' : 'h3';
   return (
     <Message problem={mine?.state === 'failed'}>
-      <h3 className="font-semibold">{t(`feature.${name}.title`)}</h3>
+      <Heading className="font-semibold">{title ?? t(`feature.${name}.title`)}</Heading>
       {mine?.state === 'running' ? (
         <div className="mt-2 flex flex-col gap-2">
           <Progress label={t('download.progress')} done={mine.done} total={mine.total} />
@@ -41,6 +44,9 @@ export function FeatureDownload({ name }: { name: FeatureName }) {
             {mine?.state === 'failed'
               ? t(`problem.${mine.code ?? 'download_failed'}`)
               : t('download.offer', { size: gigabytes(feature.download_size) })}
+            {name !== 'notes' && notes && !notes.installed && (
+              <> {t('download.shared', { size: gigabytes(notes.download_size) })}</>
+            )}
           </p>
           <div>
             <Button

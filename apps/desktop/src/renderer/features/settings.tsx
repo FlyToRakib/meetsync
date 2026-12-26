@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, Select } from '@/components/ui';
+import { Button, Card, Select } from '@/components/ui';
 import { languages, setLanguage, type Language } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { getTheme, setTheme, themes, type Theme } from '@/lib/theme';
@@ -60,7 +60,7 @@ function Features() {
 
 const SHORTCUTS = { realVoice: 'V', mute: 'M', mini: 'O' } as const;
 
-export function Settings() {
+export function Settings({ onGuide }: { onGuide: () => void }) {
   const { t, i18n } = useTranslation();
   const [theme, setSelected] = useState(getTheme);
   const keys = window.meetsync.platform === 'mac' ? '⌃⌥' : 'Ctrl+Alt+';
@@ -95,6 +95,11 @@ export function Settings() {
               </option>
             ))}
           </Select>
+          <div>
+            <Button variant="secondary" onClick={onGuide}>
+              {t('guide.show')}
+            </Button>
+          </div>
         </div>
       </Card>
       <Card title={t('settings.features')}>

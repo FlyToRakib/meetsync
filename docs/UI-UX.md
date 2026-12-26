@@ -28,17 +28,16 @@ This replaces the earlier ten-item menu. Languages, voices, devices, models and 
 
 ## 3. First launch
 
+A short guide opens once, in the language of the computer. It can be skipped, and opened again from Settings.
+
 | Step | Screen | Rule |
 |---|---|---|
-| 1 | What do you want to do? Notes, Better English, Translate | Downloads only what is needed |
-| 2 | Computer check | "Your Mac is ready for notes and Better English" |
-| 3 | Download | Shows size, progress and time left; can run in the background |
-| 4 | Permissions | Explains each one before the system asks |
-| 5 | Microphone and headphones | Live level meter and test sound |
-| 6 | Virtual microphone, only for live voice | Opens the official page, then checks it |
-| 7 | Practice | User says a sentence and hears exactly what a client would hear |
+| 1 | Welcome | What MeetSync does, that everything stays on the computer, and the app language |
+| 2 | Download | One main download with its size and progress. It continues in the background |
+| 3 | Microphone | The bar moves when the user speaks |
+| 4 | First meeting | When to press Start, what to allow, and when to press End meeting |
 
-Notes only skips step 6. Setup can be closed and continued later.
+Better English and Live translation offer their smaller extra files, and the virtual microphone, only when the user chooses them on Home. While Start can't be used, the reason is written below it.
 
 ## 4. Home
 

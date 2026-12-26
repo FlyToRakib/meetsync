@@ -17,6 +17,7 @@ test('the installed app sets up its engine on first launch', async () => {
   });
   try {
     const page = await app.firstWindow();
+    await page.getByRole('button', { name: 'Skip' }).click();
     const status = page.getByRole('complementary').getByRole('status');
     await expect(status).toHaveText('Ready', { timeout: 14 * 60_000 });
     await expect(page.getByText(/one-time download/)).toBeVisible();

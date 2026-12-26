@@ -110,7 +110,13 @@
     "notes": "Meeting notes",
     "consent": "Tell everyone in the meeting that you are taking notes. Sound is never saved, and nothing leaves this computer.",
     "start": "Start",
-    "starting": "Starting…"
+    "starting": "Starting…",
+    "wait": {
+      "starting": "MeetSync is still getting ready.",
+      "downloading": "You can start when the download finishes.",
+      "download": "Download {{feature}} first.",
+      "virtual": "Install the virtual microphone first."
+    }
   },
   "notesLanguage": {
     "bn": "Bangla",
@@ -144,7 +150,8 @@
     "progress": "Download progress",
     "amount": "{{done}} of {{total}} GB",
     "ready": "Ready",
-    "unavailable": "This needs an Apple silicon Mac or an NVIDIA graphics card."
+    "unavailable": "This needs an Apple silicon Mac or an NVIDIA graphics card.",
+    "shared": "{{size}} GB of this is shared with Meeting notes and downloads only once."
   },
   "live": {
     "title": "Live meeting",
@@ -255,5 +262,39 @@
   "update": {
     "available": "MeetSync {{version}} is available.",
     "get": "Download it"
+  },
+  "guide": {
+    "step": "Step {{number}} of {{count}}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Continue",
+    "finish": "Set up my first meeting",
+    "show": "Show the first-time guide",
+    "welcome": {
+      "title": "Welcome to MeetSync",
+      "text": "Your meeting assistant for Bangla and English. Setting it up takes three short steps.",
+      "notes": "It writes notes and tasks after every meeting, in Bangla, English or both.",
+      "language": "It can turn your words into clear English for your client, and show what your client says in Bangla.",
+      "private": "Everything stays on this computer. Sound is never saved."
+    },
+    "download": {
+      "title": "Download the MeetSync AI",
+      "text": "The AI runs on your own computer, so it needs one large download. You can continue the guide while it runs.",
+      "name": "MeetSync AI",
+      "done": "The MeetSync AI is ready.",
+      "preparing": "MeetSync is getting ready. The download will appear here in a moment.",
+      "later": "You can add these later"
+    },
+    "microphone": {
+      "title": "Check your microphone",
+      "text": "Press the button and say a few words. If your computer asks for permission, choose Allow."
+    },
+    "ready": {
+      "title": "Your first meeting",
+      "text": "It works with Google Meet, Zoom, Teams and other meeting apps.",
+      "start": "When your meeting begins, press Start in MeetSync.",
+      "allow": "The first time, your computer may ask to let MeetSync hear the meeting. Choose Allow.",
+      "end": "Press End meeting when you finish. Your notes are then written for you."
+    }
   }
 }

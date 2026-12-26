@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 const base =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 font-medium transition-colors disabled:opacity-50';
 const variants = {
-  primary: 'bg-accent text-on-accent hover:opacity-90',
+  primary: 'bg-accent text-on-accent hover:brightness-90',
   secondary: 'border border-control bg-surface hover:bg-background',
   danger: 'border border-danger bg-surface text-danger hover:bg-background',
   quiet: 'px-2 text-accent hover:underline',

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ServiceState } from '@shared/ipc';
 import { Actions } from '@/features/actions';
 import { Dictionary } from '@/features/dictionary';
+import { Guide, guideSeen } from '@/features/guide';
 import { Home } from '@/features/home';
 import { Live } from '@/features/live';
 import { Meetings, type OpenMeeting } from '@/features/meetings';
@@ -38,6 +39,7 @@ export function App() {
   const { t } = useTranslation();
   const [page, setPage] = useState<Page>('home');
   const [meeting, setMeeting] = useState<OpenMeeting | null>(null);
+  const [guide, setGuide] = useState(() => !guideSeen());
   const live = useStore((state) => state.services.live);
 
   const openMeeting = (id: number) => {
@@ -46,6 +48,16 @@ export function App() {
   };
   // A running meeting takes the place of the home page.
   const showLive = page === 'home' && live !== null;
+  if (guide && !live) {
+    return (
+      <Guide
+        onDone={() => {
+          setGuide(false);
+          setPage('home');
+        }}
+      />
+    );
+  }
   return (
     <div className="flex h-screen">
       <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-surface p-3 max-[1099px]:w-[4.25rem]">
@@ -85,7 +97,13 @@ export function App() {
             {page === 'home' && <Home onOpen={openMeeting} />}
             {page === 'actions' && <Actions />}
             {page === 'dictionary' && <Dictionary />}
-            {page === 'settings' && <Settings />}
+            {page === 'settings' && (
+              <Settings
+                onGuide={() => {
+                  setGuide(true);
+                }}
+              />
+            )}
           </div>
         )}
       </main>

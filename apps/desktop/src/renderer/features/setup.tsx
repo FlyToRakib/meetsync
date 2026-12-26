@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, Message, Select } from '@/components/ui';
 import { setPreference, usePreferences, type Preferences } from '@/lib/preferences';
@@ -84,6 +84,8 @@ export function SessionSetup() {
   const notesReady = useFeature('notes')?.installed ?? false;
   const speakReady = useFeature('better_english')?.installed ?? false;
   const listenReady = useFeature('translation')?.installed ?? false;
+  const download = useStore((state) => state.download);
+  const reasonId = useId();
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const { speak, listen, notes, review, voice, microphone, userOutput } = preferences;
@@ -94,6 +96,25 @@ export function SessionSetup() {
     notesReady &&
     (!speak || (speakReady && clientOutput !== null)) &&
     (listen === 'off' || listenReady);
+
+  // The first thing that is missing, unless a message on the page already explains it.
+  const missing =
+    speak && !speakReady
+      ? 'better_english'
+      : listen !== 'off' && !listenReady
+        ? 'translation'
+        : notesReady
+          ? null
+          : 'notes';
+  const failed = engine === 'failed' || audio === 'failed';
+  const reason = () => {
+    if (ready || failed) return null;
+    if (engine !== 'ready' || audio !== 'ready') return t('setup.wait.starting');
+    if (download?.state === 'running') return t('setup.wait.downloading');
+    if (missing) return t('setup.wait.download', { feature: t(`feature.${missing}.title`) });
+    return t('setup.wait.virtual');
+  };
+  const waitingFor = reason();
 
   const start = async () => {
     setStarting(true);
@@ -116,6 +137,7 @@ export function SessionSetup() {
 
   return (
     <div className="flex flex-col gap-5">
+      {!speak && listen === 'off' && <FeatureDownload name="notes" />}
       <Select
         label={t('setup.speak')}
         value={speak ? 'english' : 'real'}
@@ -190,15 +212,23 @@ export function SessionSetup() {
         ))}
       </Select>
       <Microphone />
-      {!speak && listen === 'off' && <FeatureDownload name="notes" />}
       {problem && (
         <Message problem>{t(`problem.${problem}`, { defaultValue: t('problem.failed') })}</Message>
       )}
       <div className="flex flex-col items-start gap-3 border-t border-border pt-5">
         <p>{t('setup.consent')}</p>
-        <Button disabled={!ready || starting} onClick={() => void start()}>
+        <Button
+          disabled={!ready || starting}
+          aria-describedby={waitingFor ? reasonId : undefined}
+          onClick={() => void start()}
+        >
           {t(starting ? 'setup.starting' : 'setup.start')}
         </Button>
+        {waitingFor && (
+          <p id={reasonId} className="text-muted">
+            {waitingFor}
+          </p>
+        )}
       </div>
     </div>
   );

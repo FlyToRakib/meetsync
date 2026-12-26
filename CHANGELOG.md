@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- First-time guide in Bangla and English: welcome, download, microphone check and first meeting
+- Downloads say which files are shared, and the Start button says what is still missing
+
 ## 0.2.1
 
 - Clearer Mac installer window, with instructions in English and Bangla
