@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2
 
 - First-time guide in Bangla and English: welcome, download, microphone check and first meeting
 - The client's own voice becomes quiet while the Bangla voice speaks (Mac)
