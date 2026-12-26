@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - Clearer Mac installer window, with instructions in English and Bangla
 
