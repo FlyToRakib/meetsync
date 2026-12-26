@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Clearer Mac installer window, with instructions in English and Bangla
+
 ## 0.2.0
 
 - Tells the other people in a meeting apart, and lets you name them

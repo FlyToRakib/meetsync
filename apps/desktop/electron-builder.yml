@@ -34,6 +34,16 @@ mac:
   extendInfo:
     NSMicrophoneUsageDescription: MeetSync turns what you say into text, notes and corrected English on this Mac. Sound is never saved.
     NSAudioCaptureUsageDescription: MeetSync turns what others say in your meeting into text and notes on this Mac. Sound is never saved.
+dmg:
+  # background@2x.png next to it is used on sharp screens.
+  background: build/background.png
+  # Finder may show its own bars at the bottom, so that part stays empty.
+  window: { width: 660, height: 460 }
+  iconSize: 128
+  iconTextSize: 13
+  contents:
+    - { x: 180, y: 210, type: file }
+    - { x: 480, y: 210, type: link, path: /Applications }
 win:
   target:
     - target: nsis
