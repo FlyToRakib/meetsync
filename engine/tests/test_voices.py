@@ -7,7 +7,7 @@ from helpers import database
 from meetsync.api.messages import Segment, Speech, VoiceState
 from meetsync.language.interpreter import Interpreted
 from meetsync.session.audio_server import Target
-from meetsync.session.voices import VoiceOptions, Voices
+from meetsync.session.voices import VoiceOptions, Voices, spoken_parts
 from meetsync.storage.store import Store
 from meetsync.voice.english import Sound
 
@@ -97,3 +97,19 @@ def test_a_late_translated_voice_catches_up(tmp_path: Path) -> None:
         assert [round(seconds) for _, seconds in call.voiced] == [5, 10]
 
     asyncio.run(scenario())
+
+
+def test_a_long_sentence_is_spoken_in_parts() -> None:
+    long = "Yesterday I finished the login page, but the client did not like the color, so I will."
+    assert spoken_parts(long) == [
+        "Yesterday I finished the login page,",
+        "but the client did not like the color, so I will.",
+    ]
+    assert spoken_parts("Yes, the price is $1,200.50, sir.") == [
+        "Yes, the price is $1,200.50, sir."
+    ]
+    assert len(spoken_parts("I will send the new files today to Mr. Rahman and Dr. Khan.")) == 1
+    assert spoken_parts("আমি কাল আপনাকে নতুন ডিজাইন পাঠাবো। তারপর আমরা একসঙ্গে কথা বলব।") == [
+        "আমি কাল আপনাকে নতুন ডিজাইন পাঠাবো।",
+        "তারপর আমরা একসঙ্গে কথা বলব।",
+    ]

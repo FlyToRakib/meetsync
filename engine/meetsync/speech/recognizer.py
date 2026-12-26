@@ -17,10 +17,13 @@ class Recognized:
 
 
 class Recognizer(Protocol):
-    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
+    def recognize(
+        self, audio: Audio, language: Language | None, last: Language | None = None
+    ) -> Recognized | None:
         """Return the text, or None if there was no real speech.
 
-        Without a language, Bangla or English is detected.
+        Without a language, Bangla or English is detected. `last` is what the same person
+        spoke before, which helps with very short sentences.
         """
         ...
 
@@ -42,6 +45,8 @@ class DetectingModel(SpeechModel, Protocol):
 LIKE_BANGLA = ("bn", "as", "hi", "ne", "sa")
 # English speech scores almost zero for these, while short Bangla speech often scores low.
 BANGLA_SHARE = 0.03
+# Short Bangla speech can look like any language, but rarely like certain English.
+SURE_ENGLISH: dict[Language | None, float] = {"en": 0.5, None: 0.7, "bn": 0.9}
 
 
 class TwoLanguages:
@@ -53,20 +58,26 @@ class TwoLanguages:
         # A model handles one sentence at a time.
         self._lock = threading.Lock()
 
-    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
+    def recognize(
+        self, audio: Audio, language: Language | None, last: Language | None = None
+    ) -> Recognized | None:
         with self._lock:
-            chosen = language or self._detect(audio)
+            chosen = language or self._detect(audio, last)
             model = self._bangla if chosen == "bn" else self._english
             text, confidence = model.transcribe(audio, chosen)
         if is_invented(text, confidence):
             return None
         return Recognized(text, chosen, round(confidence, 3))
 
-    def _detect(self, audio: Audio) -> Language:
+    def _detect(self, audio: Audio, last: Language | None) -> Language:
         found = self._english.language_probabilities(audio)
         bangla = sum(float(found.get(code, 0)) for code in LIKE_BANGLA)
-        total = bangla + float(found.get("en", 0))
-        return "bn" if total and bangla / total > BANGLA_SHARE else "en"
+        english = float(found.get("en", 0))
+        if not bangla + english:
+            return last or "en"
+        if bangla / (bangla + english) > BANGLA_SHARE:
+            return "bn"
+        return "en" if english >= SURE_ENGLISH[last] else "bn"
 
 
 # Whisper was trained on subtitles and writes these when it hears only noise.

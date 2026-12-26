@@ -15,6 +15,8 @@ SHORTEST_SPEECH_MS = 250
 LONGEST_MS = 12_000
 # When a sentence is too long, look for a quiet place in this last part.
 SPLIT_SEARCH_MS = 4_000
+# After this pause the sentence may be over, so its recognition can already start.
+DRAFT_MS = 320
 # A gap in arriving sound longer than this is silence, not a late frame.
 GAP_MS = 250
 
@@ -36,6 +38,7 @@ class Segmenter:
         self._speech: list[bool] = []
         self._speaking = False
         self._silent = 0
+        self._draft: Utterance | None = None
         self._start_ms = 0
         self._next_ms: int | None = None
 
@@ -55,10 +58,25 @@ class Segmenter:
                 finished.append(utterance)
         return finished
 
+    @property
+    def draft(self) -> Utterance | None:
+        """The sentence as it will be if the speaker does not go on after this pause."""
+        return self._draft
+
+    @property
+    def silent_ms(self) -> int:
+        return self._silent * WINDOW_MS
+
+    def finish(self) -> list[Utterance]:
+        """End the sentence now, without waiting for the rest of the silence."""
+        utterance = self._end() if self._speaking else None
+        return [utterance] if utterance else []
+
     def flush(self) -> list[Utterance]:
         """Finish the current sentence, for a pause or the end of a meeting."""
-        utterance = self._take(len(self._windows)) if self._speaking else None
+        utterance = self._take(self._spoken()) if self._speaking else None
         self._detector.reset()
+        self._draft = None
         self._pending = np.zeros(0, dtype=np.float32)
         self._windows, self._speech = [], []
         self._speaking, self._silent, self._next_ms = False, 0, None
@@ -78,14 +96,24 @@ class Segmenter:
             return None
 
         self._silent = 0 if speech else self._silent + 1
+        if speech:
+            self._draft = None
+        elif self._silent == DRAFT_MS // WINDOW_MS:
+            self._draft = self._cut(self._spoken())
         if self._silent >= self._silence_windows:
-            utterance = self._take(len(self._windows) - self._silent + self._padding)
-            self._speaking, self._silent = False, 0
-            self._drop(len(self._windows) - self._padding)
-            return utterance
+            return self._end()
         if len(self._windows) * WINDOW_MS >= LONGEST_MS:
             return self._take(self._quietest())
         return None
+
+    def _spoken(self) -> int:
+        return len(self._windows) - self._silent + self._padding
+
+    def _end(self) -> Utterance | None:
+        utterance = self._take(self._spoken())
+        self._speaking, self._silent, self._draft = False, 0, None
+        self._drop(len(self._windows) - self._padding)
+        return utterance
 
     def _quietest(self) -> int:
         first = len(self._windows) - SPLIT_SEARCH_MS // WINDOW_MS
@@ -95,13 +123,16 @@ class Segmenter:
         return first + int(np.argmin(smooth[1:-1])) + 2
 
     def _take(self, count: int) -> Utterance | None:
-        count = min(max(count, 0), len(self._windows))
+        utterance = self._cut(count)
+        self._drop(min(count, len(self._windows)))
+        return utterance
+
+    def _cut(self, count: int) -> Utterance | None:
         windows, speech = self._windows[:count], self._speech[:count]
-        start_ms = self._start_ms
-        self._drop(count)
         if sum(speech) * WINDOW_MS < SHORTEST_SPEECH_MS:
             return None
-        return Utterance(start_ms, start_ms + count * WINDOW_MS, np.concatenate(windows))
+        end_ms = self._start_ms + len(windows) * WINDOW_MS
+        return Utterance(self._start_ms, end_ms, np.concatenate(windows))
 
     def _drop(self, count: int) -> None:
         if count > 0:

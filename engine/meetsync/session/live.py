@@ -4,7 +4,8 @@ import asyncio
 import logging
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
 
 from meetsync.api.messages import Channel, Meeting, Segment
 from meetsync.session.echo import Heard, is_echo
@@ -20,6 +21,23 @@ BACKLOG_WARNING_MS = 30_000
 RECENT_MEETING_SEGMENTS = 20
 # People stop to find a word in a second language. Half a sentence cannot be corrected.
 MICROPHONE_SILENCE_MS = 900
+# Enough when the words already form a complete sentence.
+COMPLETE_SILENCE_MS = 550
+SENTENCE_ENDS = (".", "?", "!", "।")
+
+
+@dataclass(frozen=True)
+class Draft:
+    """Recognition that started during a pause, before the sentence was surely over."""
+
+    utterance: Utterance
+    result: Future[Recognized | None]
+
+    def complete(self) -> bool:
+        if not self.result.done() or self.result.cancelled() or self.result.exception():
+            return False
+        found = self.result.result()
+        return bool(found) and found.text.endswith(SENTENCE_ENDS) and "..." not in found.text
 
 
 class LiveMeeting:
@@ -49,7 +67,9 @@ class LiveMeeting:
             "microphone": Segmenter(new_detector(), MICROPHONE_SILENCE_MS),
             "meeting": Segmenter(new_detector()),
         }
-        self._queue: asyncio.Queue[tuple[Channel, Utterance] | None] = asyncio.Queue()
+        self._queue: asyncio.Queue[tuple[Channel, Utterance, Draft | None] | None] = asyncio.Queue()
+        self._spoke: dict[Channel, Language] = {}
+        self._drafts: dict[Channel, Draft] = {}
         self._waiting_ms = 0
         # The helper counts from zero each time it connects.
         self._started = time.monotonic() - offset_ms / 1000
@@ -60,8 +80,35 @@ class LiveMeeting:
         self._task = asyncio.create_task(self._recognize())
 
     def add_audio(self, channel: Channel, start_ms: int, audio: Audio) -> None:
-        if not self.paused:
-            self._enqueue(channel, self._segmenters[channel].add(self._offset_ms + start_ms, audio))
+        if self.paused:
+            return
+        segmenter = self._segmenters[channel]
+        finished = segmenter.add(self._offset_ms + start_ms, audio)
+        if not finished:
+            self._update_draft(channel, segmenter)
+            draft = self._drafts.get(channel)
+            if draft and segmenter.silent_ms >= COMPLETE_SILENCE_MS and draft.complete():
+                finished = segmenter.finish()
+        self._enqueue(channel, finished)
+
+    def _update_draft(self, channel: Channel, segmenter: Segmenter) -> None:
+        """Use the pause after a sentence to recognize it, so that nobody waits twice."""
+        utterance = segmenter.draft
+        draft = self._drafts.get(channel)
+        if draft and draft.utterance is not utterance:
+            # The speaker went on.
+            draft.result.cancel()
+            del self._drafts[channel]
+            draft = None
+        # Finished sentences come first when the computer is busy.
+        if utterance and not draft and not self._waiting_ms:
+            result = self._thread.submit(
+                self._recognizer.recognize,
+                utterance.audio,
+                self._languages.get(channel),
+                self._spoke.get(channel),
+            )
+            self._drafts[channel] = Draft(utterance, result)
 
     def audio_connected(self) -> None:
         """Keep the meeting's clock running when the helper restarts."""
@@ -96,9 +143,21 @@ class LiveMeeting:
             self._enqueue(channel, self._segmenters[channel].flush())
 
     def _enqueue(self, channel: Channel, utterances: list[Utterance]) -> None:
+        if utterances and (draft := self._drafts.pop(channel, None)):
+            first = utterances[0]
+            same = (first.start_ms, first.end_ms) == (
+                draft.utterance.start_ms,
+                draft.utterance.end_ms,
+            )
+            if not same:
+                draft.result.cancel()
+                draft = None
+        else:
+            draft = None
         for utterance in utterances:
             self._waiting_ms += utterance.end_ms - utterance.start_ms
-            self._queue.put_nowait((channel, utterance))
+            self._queue.put_nowait((channel, utterance, draft))
+            draft = None
         self._report_backlog()
 
     def _report_backlog(self) -> None:
@@ -110,15 +169,20 @@ class LiveMeeting:
     async def _recognize(self) -> None:
         loop = asyncio.get_running_loop()
         while item := await self._queue.get():
-            channel, utterance = item
+            channel, utterance, draft = item
             try:
-                recognized = await loop.run_in_executor(
-                    self._thread,
-                    self._recognizer.recognize,
-                    utterance.audio,
-                    self._languages.get(channel),
-                )
+                if draft:
+                    recognized = await asyncio.wrap_future(draft.result)
+                else:
+                    recognized = await loop.run_in_executor(
+                        self._thread,
+                        self._recognizer.recognize,
+                        utterance.audio,
+                        self._languages.get(channel),
+                        self._spoke.get(channel),
+                    )
                 if recognized:
+                    self._spoke[channel] = recognized.language
                     await self._save(channel, utterance, recognized)
             except Exception:
                 # One bad sentence must not end the meeting. Its words are never logged.

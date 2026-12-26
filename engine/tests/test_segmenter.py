@@ -66,3 +66,24 @@ def test_silence_and_noise_are_not_speech() -> None:
     for audio in (sound(2, 0), noise):
         windows = [audio[i : i + WINDOW] for i in range(0, len(audio) - WINDOW, WINDOW)]
         assert max(detector.probability(window) for window in windows) < 0.5
+
+
+def test_offers_a_draft_during_a_pause() -> None:
+    segmenter = Segmenter(LoudIsSpeech(), 900)
+    assert feed(segmenter, np.concatenate([sound(1, 0.5), sound(0.5, 0)])) == []
+    draft = segmenter.draft
+    assert draft
+    # The speaker goes on, so the draft is only half a sentence.
+    assert feed(segmenter, sound(1, 0.5), 1500) == []
+    assert segmenter.draft is None
+    [whole] = feed(segmenter, sound(1, 0), 2500)
+    assert whole.end_ms > draft.end_ms
+
+    segmenter = Segmenter(LoudIsSpeech(), 900)
+    feed(segmenter, np.concatenate([sound(1, 0.5), sound(0.5, 0)]))
+    draft = segmenter.draft
+    [early] = segmenter.finish()
+    assert draft
+    assert (early.start_ms, early.end_ms) == (draft.start_ms, draft.end_ms)
+    assert np.array_equal(early.audio, draft.audio)
+    assert segmenter.finish() == []

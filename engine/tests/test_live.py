@@ -25,7 +25,9 @@ class LoudIsSpeech:
 class ByLoudness:
     """Each loudness stands for one sentence, and one of them makes recognition fail."""
 
-    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
+    def recognize(
+        self, audio: Audio, language: Language | None, last: Language | None = None
+    ) -> Recognized | None:
         level = round(float(np.abs(audio).max()), 1)
         if level == 0.9:
             raise RuntimeError("broken")
@@ -93,3 +95,46 @@ def test_notices_its_own_translated_voice() -> None:
     voice = Heard("খুব ভালো বুদ্ধি! এটা সহজ।", 70_000, 72_500)
     assert is_echo("খুব ভালো বুদ্ধি এটার সহজ", 70_335, 73_087, [voice])
     assert not is_echo("আমি কাল আপনাকে জানাবো", 70_335, 73_087, [voice])
+
+
+class Counting:
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.heard = 0
+
+    def recognize(
+        self, audio: Audio, language: Language | None, last: Language | None = None
+    ) -> Recognized | None:
+        self.heard += 1
+        return Recognized(self.text, "en", 0.9)
+
+
+def test_a_complete_sentence_does_not_wait_for_the_whole_pause(tmp_path: Path) -> None:
+    async def saved_after(text: str, silence_ms: int) -> tuple[int, int]:
+        store = Store(open_database(tmp_path / f"{len(text)}-{silence_ms}.sqlite"))
+        recognizer = Counting(text)
+        shown: list[Segment] = []
+        live = LiveMeeting(
+            store.create_meeting("en"),
+            store,
+            recognizer,
+            LoudIsSpeech,
+            shown.append,
+            lambda behind: None,
+        )
+        live.add_audio("microphone", 0, np.full(RATE, 0.5, dtype=np.float32))
+        for ms in range(0, silence_ms, 20):
+            live.add_audio("microphone", 1000 + ms, np.zeros(320, dtype=np.float32))
+            await asyncio.sleep(0.002)
+        await asyncio.sleep(0.1)
+        found = len(shown)
+        await live.finish()
+        return found, recognizer.heard
+
+    async def scenario() -> None:
+        # Recognized once, although it began before the sentence was over.
+        assert await saved_after("It is ready.", 700) == (1, 1)
+        assert await saved_after("Now I actually", 700) == (0, 1)
+        assert await saved_after("Now I actually", 1100) == (1, 1)
+
+    asyncio.run(scenario())

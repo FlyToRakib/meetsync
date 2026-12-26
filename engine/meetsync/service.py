@@ -342,6 +342,12 @@ class Service:
             if voice:
                 # The first sentence is the slowest, so say one that nobody hears.
                 voice.say("1")
+        # The same for the language model: it then remembers its instructions.
+        if options.speak:
+            interpreter.interpret("Hello.", "en", "en", [])
+            interpreter.interpret("হ্যালো।", "bn", "en", [])
+        if options.listen != "off":
+            interpreter.interpret("Hello.", "en", "bn", [])
         return interpreter, english, bangla
 
     async def _stop_live_text_model(self) -> None:

@@ -43,6 +43,21 @@ was a person's recording.
 - One unclear English sentence was heard wrongly ("client know like the color") and said that way.
   Correction cannot repair words that were heard wrongly. Review first is safer for important calls.
 
+## A shorter delay
+
+Measured on the Mac at normal speed on 2026-12-26, with seven sentences sent to the real engine.
+
+- The voice started 2.0 to 3.4 seconds after the end of each sentence.
+- Recognition starts after 0.3 seconds of silence. A complete sentence is sent after 0.55 seconds,
+  and an incomplete one after 0.9 (microphone) or 0.6 (meeting).
+- Whisper looks at a window that fits the sentence instead of 30 seconds: 0.5 instead of 2.3
+  seconds, with the same 3.8% word errors on 14 clips. One of 80 clips was then written twice, so a
+  repeated sentence is recognized again with the full window.
+- Long answers are spoken in parts, so that the beginning does not wait for the end.
+- Phrases of 1.5 seconds: Bangla was taken for English in 7 to 9 of 24 clips. Now English must be
+  certain (0.7, or 0.5 and 0.9 after English and Bangla), which left none of 24, and 1 to 3 of 24
+  English clips were taken for Bangla. At 3 seconds there were no mistakes.
+
 ## Not tested yet
 
 - A person's voice through a real microphone, and a real call in Meet, Zoom or Teams

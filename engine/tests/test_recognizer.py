@@ -3,6 +3,7 @@ import pytest
 
 from meetsync.speech.detector import Audio
 from meetsync.speech.recognizer import Language, Spoken, TwoLanguages, is_invented
+from meetsync.speech.whisper_cpp import repeats, window
 
 
 class Named:
@@ -18,14 +19,22 @@ class Named:
 
 
 @pytest.mark.parametrize(
-    ("probabilities", "expected"),
-    [({"en": 0.99, "bn": 0.01}, "en"), ({"en": 0.4, "bn": 0.3, "hi": 0.2}, "bn"), ({}, "en")],
+    ("probabilities", "last", "expected"),
+    [
+        ({"en": 0.99, "bn": 0.01}, None, "en"),
+        ({"en": 0.4, "bn": 0.3, "hi": 0.2}, None, "bn"),
+        ({}, None, "en"),
+        # A short Bangla phrase that looks like nothing in particular.
+        ({"en": 0.4, "zh": 0.5}, None, "bn"),
+        ({"en": 0.8, "es": 0.1}, "bn", "bn"),
+        ({"en": 0.6, "es": 0.1}, "en", "en"),
+    ],
 )
 def test_chooses_the_model_for_the_language(
-    probabilities: dict[str, float], expected: Language
+    probabilities: dict[str, float], last: Language | None, expected: Language
 ) -> None:
     models = TwoLanguages(Named("english", probabilities), Named("bangla", {}))
-    found = models.recognize(np.zeros(16_000, dtype=np.float32), None)
+    found = models.recognize(np.zeros(16_000, dtype=np.float32), None, last)
     assert found
     assert found.language == expected
     assert found.text == {"en": "english", "bn": "bangla"}[expected]
@@ -55,3 +64,12 @@ def test_rejects_invented_text(text: str, confidence: float) -> None:
 )
 def test_keeps_real_speech(text: str, confidence: float) -> None:
     assert not is_invented(text, confidence)
+
+
+def test_the_window_fits_the_sentence_and_repeats_are_noticed() -> None:
+    assert window(np.zeros(16_000, dtype=np.float32)) == 512
+    assert window(np.zeros(16_000 * 12, dtype=np.float32)) == 664
+    assert window(np.zeros(16_000 * 60, dtype=np.float32)) == 1500
+    assert repeats("Client no like the color. Client no like the color.")
+    assert repeats("I finished the page, I finished the page, I finished")
+    assert not repeats("No, no, no. The page is ready and the pages are good.")

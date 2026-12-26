@@ -45,7 +45,9 @@ class LoudIsSpeech:
 
 
 class SameSentence:
-    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
+    def recognize(
+        self, audio: Audio, language: Language | None, last: Language | None = None
+    ) -> Recognized | None:
         return Recognized("The website will cost a thousand dollars.", "en", 0.9)
 
 

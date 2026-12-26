@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -20,6 +21,25 @@ RECENT = 4
 UNCLEAR = 0.55
 # When the translated voice is this far behind, only the caption is shown.
 LATE_SECONDS = 6
+
+
+# A long sentence is spoken in parts, so that its beginning does not wait for its end.
+FIRST_PART = 25
+LAST_PART = 15
+PAUSE = re.compile(r"(?<=[.,;:?!।])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)(?<!\bDr\.)\s+")
+
+
+def spoken_parts(text: str) -> list[str]:
+    parts: list[str] = []
+    for piece in PAUSE.split(text.strip()):
+        if parts and len(parts[-1]) < FIRST_PART:
+            parts[-1] += f" {piece}"
+        else:
+            parts.append(piece)
+    if len(parts) > 1 and len(parts[-1]) < LAST_PART:
+        last = parts.pop()
+        parts[-1] += f" {last}"
+    return parts
 
 
 class Interprets(Protocol):
@@ -137,10 +157,13 @@ class Voices:
         if self.mode != "ai" or self._english is None:
             self._report(segment_id, "not_sent", text)
             return
-        sound = await asyncio.to_thread(self._english.say, text)
-        if self.mode != "ai" or not await self._play("client", sound):
-            self._report(segment_id, "not_sent", text)
-            return
+        for index, part in enumerate(spoken_parts(text)):
+            sound = await asyncio.to_thread(self._english.say, part)
+            if self.mode != "ai" or not await self._play("client", sound):
+                if index == 0:
+                    self._report(segment_id, "not_sent", text)
+                    return
+                break  # The client heard the beginning.
         self._store.set_other_text(segment_id, text)
         self._report(segment_id, "sent", text)
 
@@ -152,14 +175,18 @@ class Voices:
             return
         self._store.set_other_text(segment.id, found.text)
         self._on_translated(segment.id, found.text)
-        if self.options.listen == "voice" and self._bangla and self.mode != "muted":
+        if self.options.listen == "voice" and self._bangla:
             if self._voice_ends - time.monotonic() > LATE_SECONDS:
                 return
-            sound = await asyncio.to_thread(self._bangla.say, found.text)
-            if await self._play("user", sound):
+            for part in spoken_parts(found.text):
+                if self.mode == "muted":
+                    return
+                sound = await asyncio.to_thread(self._bangla.say, part)
+                if not await self._play("user", sound):
+                    return
                 seconds = len(sound.audio) / sound.rate
                 self._voice_ends = max(self._voice_ends, time.monotonic()) + seconds
-                self._on_voice(found.text, self._voice_ends - time.monotonic())
+                self._on_voice(part, self._voice_ends - time.monotonic())
 
     def _report(
         self, segment_id: int, state: str, text: str | None = None, check: bool = False
