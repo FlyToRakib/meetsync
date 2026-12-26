@@ -4,6 +4,12 @@ updates:
     directory: /
     schedule: { interval: weekly }
     groups: { npm: { patterns: ['*'] } }
+    ignore:
+      # Our code checks do not support TypeScript 7 yet, and these types must match Node.js 22.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: uv
     directory: /engine
     schedule: { interval: weekly }
