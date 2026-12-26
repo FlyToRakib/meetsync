@@ -80,6 +80,8 @@ INVENTED = {
     "ধন্যবাদ দেখার জন্য",
 }
 LOW_CONFIDENCE = 0.5
+# Sounds of thinking. Nobody needs to hear or read them.
+THINKING = {"uh", "uhh", "um", "umm", "er", "erm", "hmm", "mm"}
 
 
 def is_invented(text: str, confidence: float) -> bool:
@@ -88,6 +90,8 @@ def is_invented(text: str, confidence: float) -> bool:
     words = [word.strip(".,!?।\"'()[]*♪- ").lower() for word in text.split()]
     words = [word for word in words if word]
     if not words or not any(character.isalnum() for character in text):
+        return True
+    if set(words) <= THINKING:
         return True
     if text.strip().startswith(("[", "(", "♪")) and text.strip().endswith(("]", ")", "♪")):
         return True

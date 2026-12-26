@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import type { LiveSession, VoiceMode } from '@shared/ipc';
 import { Button, Confirm, Message } from '@/components/ui';
 import { clock } from '@/lib/format';
+import { virtualMicrophones } from '@/lib/devices';
 import { clientName, heardSpeakers } from '@/lib/people';
+import { usePreferences } from '@/lib/preferences';
 import { engine, useStore } from '@/lib/store';
 import { LevelBar } from './microphone';
 
@@ -195,13 +197,26 @@ function Transcript() {
   );
 }
 
-function Problems() {
+function Problems({ live }: { live: LiveSession }) {
   const { t } = useTranslation();
   const error = useStore((state) => state.audioError);
   const engineState = useStore((state) => state.services.engine);
   const behind = useStore((state) => state.behind);
+  const wrong = useStore((state) => state.wrongMicrophone);
+  const devices = virtualMicrophones(useStore((state) => state.devices));
+  const output = usePreferences((state) => state.clientOutput);
   if (engineState !== 'ready') return <Message problem>{t('live.reconnecting')}</Message>;
   if (error) return <Message problem>{t(`problem.${error}`)}</Message>;
+  if (wrong && live.speak && live.mode === 'ai') {
+    return (
+      <Message problem>
+        {t('live.wrongMicrophone', {
+          ...wrong,
+          virtual: (devices.find(({ id }) => id === output) ?? devices[0])?.name ?? '',
+        })}
+      </Message>
+    );
+  }
   if (behind) return <Message>{t('live.behind')}</Message>;
   return null;
 }
@@ -229,7 +244,7 @@ export function Live({ live, onEnded }: { live: LiveSession; onEnded: (id: numbe
         </div>
       </header>
       <div className="px-8 pt-3 empty:hidden">
-        <Problems />
+        <Problems live={live} />
       </div>
       <Transcript />
       <footer className="flex flex-wrap gap-3 border-t border-border bg-surface px-8 py-4">

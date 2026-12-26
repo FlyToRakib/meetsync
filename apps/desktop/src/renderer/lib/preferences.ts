@@ -11,6 +11,7 @@ export interface Preferences {
   microphone: string;
   clientOutput: string;
   userOutput: string;
+  silentOriginal: boolean;
 }
 
 const STORAGE_KEY = 'meeting';
@@ -23,6 +24,7 @@ const defaults: Preferences = {
   microphone: '',
   clientOutput: '',
   userOutput: '',
+  silentOriginal: false,
 };
 
 function read(): Preferences {

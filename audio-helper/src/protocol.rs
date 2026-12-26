@@ -15,6 +15,9 @@ pub struct Engine {
 #[serde(deny_unknown_fields)]
 pub struct UserOutput {
     pub device: Option<String>,
+    /// Loudness of the original voice during a translation, from 0 to 1.
+    #[serde(default)]
+    pub original: f32,
 }
 
 /// What the client hears.
@@ -85,6 +88,11 @@ pub enum Event {
     Speaking {
         client: bool,
         user: bool,
+    },
+    /// The app and the real microphone that it uses, or nothing when all is well.
+    WrongMicrophone {
+        app: Option<String>,
+        microphone: Option<String>,
     },
     Started,
     Stopped,

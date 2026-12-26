@@ -6,7 +6,7 @@ import numpy as np
 
 from meetsync.api.messages import Channel, Segment
 from meetsync.session.audio_server import AudioServer
-from meetsync.session.echo import is_echo
+from meetsync.session.echo import Heard, is_echo
 from meetsync.session.live import LiveMeeting
 from meetsync.speech.detector import RATE, Audio
 from meetsync.speech.recognizer import Language, Recognized
@@ -83,16 +83,13 @@ def test_audio_needs_the_token() -> None:
 
 
 def test_notices_loudspeaker_echo() -> None:
-    client = Segment(
-        id=1,
-        channel="meeting",
-        start_ms=1000,
-        end_ms=4000,
-        language="en",
-        text="How much will the complete project cost?",
-        other_text=None,
-        confidence=0.9,
-    )
+    client = Heard("How much will the complete project cost?", 1000, 4000)
     assert is_echo("how much will the complete project costs", 1200, 4200, [client])
     assert not is_echo("The complete project is a thousand dollars", 5000, 7000, [client])
     assert not is_echo("How much will the complete project cost?", 60_000, 63_000, [client])
+
+
+def test_notices_its_own_translated_voice() -> None:
+    voice = Heard("খুব ভালো বুদ্ধি! এটা সহজ।", 70_000, 72_500)
+    assert is_echo("খুব ভালো বুদ্ধি এটার সহজ", 70_335, 73_087, [voice])
+    assert not is_echo("আমি কাল আপনাকে জানাবো", 70_335, 73_087, [voice])

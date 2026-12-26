@@ -19,6 +19,8 @@ interface Store {
   levels: { microphone: number; meeting: number };
   speaking: { client: boolean; user: boolean };
   audioError: AudioErrorCode | null;
+  /** The meeting app hears the user's real microphone, although it should not. */
+  wrongMicrophone: { app: string; microphone: string } | null;
   /** Sentences of the running meeting. */
   segments: Segment[];
   voices: Record<number, VoiceState>;
@@ -39,6 +41,7 @@ export const useStore = create<Store>(() => ({
   levels: silent,
   speaking: quiet,
   audioError: null,
+  wrongMicrophone: null,
   segments: [],
   voices: {},
   behind: false,
@@ -171,11 +174,17 @@ function onAudioEvent(event: AudioEvent): void {
     case 'speaking':
       setState({ speaking: { client: event.client, user: event.user } });
       break;
+    case 'wrong_microphone':
+      setState({
+        wrongMicrophone:
+          event.app && event.microphone ? { app: event.app, microphone: event.microphone } : null,
+      });
+      break;
     case 'started':
-      setState({ audioError: null });
+      setState({ audioError: null, wrongMicrophone: null });
       break;
     case 'stopped':
-      setState({ levels: silent, speaking: quiet });
+      setState({ levels: silent, speaking: quiet, wrongMicrophone: null });
       break;
     case 'error':
       if (event.code !== 'invalid_command') setState({ audioError: event.code });

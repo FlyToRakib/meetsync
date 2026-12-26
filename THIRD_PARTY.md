@@ -13,6 +13,7 @@ MeetSync is licensed under Apache-2.0. It uses these parts, which keep their own
 | [Silero VAD](https://github.com/snakers4/silero-vad)                                                                                                                                                 | MIT                           |
 | [uv](https://github.com/astral-sh/uv)                                                                                                                                                                | Apache-2.0 or MIT             |
 | [cpal](https://github.com/RustAudio/cpal), [rtrb](https://github.com/mgeier/rtrb)                                                                                                                    | Apache-2.0 or MIT             |
+| [sonora](https://github.com/dignifiedquire/sonora), a port of WebRTC's echo canceller                                                                                                                | BSD-3-Clause                  |
 
 ## Downloaded on first use
 

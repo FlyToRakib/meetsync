@@ -3,6 +3,14 @@
 ## Unreleased
 
 - First-time guide in Bangla and English: welcome, download, microphone check and first meeting
+- The client's own voice becomes quiet while the Bangla voice speaks (Mac)
+- Echo cancellation: sound from the loudspeakers is no longer taken for the user's words
+- Unclear sentences wait for the user instead of being spoken to the client
+- Short pauses no longer cut a sentence into pieces
+- A warning when the meeting app listens to the real microphone (Mac)
+- Virtual microphones are no longer offered as the user's own microphone
+- The Bangla voice catches up when the client speaks for a long time
+- The version is shown in Settings
 - Downloads say which files are shared, and the Start button says what is still missing
 
 ## 0.2.1

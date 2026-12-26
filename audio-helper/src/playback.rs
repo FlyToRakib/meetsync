@@ -8,6 +8,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Error, ErrorKind, FromSample, SampleFormat, SizedSample, Stream};
 use rtrb::{Consumer, Producer, RingBuffer};
 
+use crate::echo::Reference;
 use crate::protocol::Mode;
 use crate::resample::Resampler;
 
@@ -17,6 +18,10 @@ const SPEECH_SECONDS: u32 = 60;
 const REAL_VOICE_START_MS: u32 = 30;
 /// More waiting sound than this is dropped, so that the delay cannot grow.
 const REAL_VOICE_LONGEST_MS: u32 = 120;
+/// The original voice becomes quiet quickly, and returns slowly after the translation.
+const LOWER_MS: f32 = 60.0;
+const RAISE_MS: f32 = 400.0;
+const RAISE_AFTER_MS: u32 = 700;
 
 #[derive(Clone)]
 pub struct Switch(Arc<AtomicU8>);
@@ -43,7 +48,7 @@ pub struct Queue {
 }
 
 impl Queue {
-    fn new(rate: u32, length: u32) -> (Self, Consumer<f32>) {
+    pub fn new(rate: u32, length: u32) -> (Self, Consumer<f32>) {
         let (producer, consumer) = RingBuffer::new(length as usize);
         let samples = Arc::new(Mutex::new(producer));
         (Self { samples, rate }, consumer)
@@ -65,9 +70,70 @@ impl Queue {
 pub struct Speaker {
     pub speech: Queue,
     pub real_voice: Queue,
+    /// What this device plays, for the user's own speaker.
+    pub reference: Option<Reference>,
     switch: Switch,
     speaking: Arc<AtomicBool>,
     _stream: Stream,
+}
+
+/// Plays the original voice under its translation.
+struct VoiceOver {
+    played: Producer<f32>,
+    /// False when the computer already plays the original by itself.
+    audible: bool,
+    /// Loudness of the original during a translation.
+    quiet: f32,
+    level: f32,
+    lower: f32,
+    raise: f32,
+    hold: u32,
+    held: u32,
+}
+
+impl VoiceOver {
+    fn new(played: Producer<f32>, audible: bool, quiet: f32, rate: u32) -> Self {
+        let step = |ms: f32| (1.0 - quiet).max(0.01) / (ms / 1000.0 * rate as f32);
+        Self {
+            played,
+            audible,
+            quiet,
+            level: 1.0,
+            lower: step(LOWER_MS),
+            raise: step(RAISE_MS),
+            hold: rate / 1000 * RAISE_AFTER_MS,
+            held: 0,
+        }
+    }
+
+    fn mix(&mut self, speech: Option<f32>, original: f32) -> f32 {
+        if speech.is_some() {
+            self.held = self.hold;
+        }
+        if self.held > 0 {
+            self.held -= 1;
+            self.level = (self.level - self.lower).max(self.quiet);
+        } else {
+            self.level = (self.level + self.raise).min(1.0);
+        }
+        let speech = speech.unwrap_or(0.0);
+        let (sample, everything) = if self.audible {
+            let sample = (speech + original * self.level).clamp(-1.0, 1.0);
+            (sample, sample)
+        } else {
+            (speech, speech + original)
+        };
+        // Nobody reads this while the microphone is closed.
+        let _ = self.played.push(everything);
+        sample
+    }
+}
+
+/// How the user hears the original voice.
+#[derive(Clone, Copy)]
+pub struct Original {
+    pub audible: bool,
+    pub quiet: f32,
 }
 
 /// Decides each sample on the audio thread: no locks, no allocation.
@@ -80,6 +146,7 @@ struct Mixer {
     start: usize,
     longest: usize,
     flowing: bool,
+    voice_over: Option<VoiceOver>,
 }
 
 impl Mixer {
@@ -87,7 +154,7 @@ impl Mixer {
         if !self.switch.is(Mode::Ai) {
             while self.speech.pop().is_ok() {}
         }
-        let keep = if self.switch.is(Mode::Real) {
+        let keep = if self.voice_over.is_some() || self.switch.is(Mode::Real) {
             self.longest
         } else {
             0
@@ -101,14 +168,26 @@ impl Mixer {
             .store(self.speech.slots() > 0, Ordering::Relaxed);
     }
 
+    fn next_real(&mut self) -> f32 {
+        if !self.flowing && self.real_voice.slots() < self.start {
+            return 0.0;
+        }
+        let sample = self.real_voice.pop();
+        self.flowing = sample.is_ok();
+        sample.unwrap_or(0.0)
+    }
+
     fn next(&mut self) -> f32 {
+        if self.voice_over.is_some() {
+            let original = self.next_real();
+            let speech = self.speech.pop().ok();
+            return self
+                .voice_over
+                .as_mut()
+                .map_or(original, |voices| voices.mix(speech, original));
+        }
         if self.switch.is(Mode::Real) {
-            if !self.flowing && self.real_voice.slots() < self.start {
-                return 0.0;
-            }
-            let sample = self.real_voice.pop();
-            self.flowing = sample.is_ok();
-            return sample.unwrap_or(0.0);
+            return self.next_real();
         }
         self.flowing = false;
         self.speech.pop().unwrap_or(0.0)
@@ -146,6 +225,7 @@ impl Speaker {
     pub fn open(
         id: Option<&str>,
         mode: Mode,
+        original: Option<Original>,
         on_lost: impl Fn(String) + Send + 'static,
     ) -> Result<Self, String> {
         let text = |error: Error| error.to_string();
@@ -164,6 +244,16 @@ impl Speaker {
         let (real_voice, real_voice_out) = Queue::new(rate, rate);
         let switch = Switch::new(mode);
         let speaking = Arc::new(AtomicBool::new(false));
+        let (voice_over, reference) = match original {
+            Some(Original { audible, quiet }) => {
+                let (played, heard) = RingBuffer::new(rate as usize);
+                (
+                    Some(VoiceOver::new(played, audible, quiet, rate)),
+                    Some(Reference::new(heard, rate)),
+                )
+            }
+            None => (None, None),
+        };
         let mixer = Mixer {
             speech: speech_out,
             real_voice: real_voice_out,
@@ -172,6 +262,7 @@ impl Speaker {
             start: (rate * REAL_VOICE_START_MS / 1000) as usize,
             longest: (rate * REAL_VOICE_LONGEST_MS / 1000) as usize,
             flowing: false,
+            voice_over,
         };
         let stream = match format {
             SampleFormat::F32 => open::<f32>(&device, config, mixer, on_lost),
@@ -184,6 +275,7 @@ impl Speaker {
         Ok(Self {
             speech,
             real_voice,
+            reference,
             switch,
             speaking,
             _stream: stream,
@@ -256,6 +348,7 @@ mod tests {
             start: 2,
             longest: 4,
             flowing: false,
+            voice_over: None,
         };
         (mixer, speech, real, switch)
     }
@@ -281,6 +374,36 @@ mod tests {
         speech.push(&[0.5; 3]);
         mixer.begin();
         assert_eq!(mixer.next(), 0.0);
+    }
+
+    #[test]
+    fn lowers_the_original_only_during_a_translation() {
+        for (audible, quiet) in [(true, 0.1), (true, 0.0), (false, 0.1)] {
+            let (mut mixer, speech, real, _) = mixer(Mode::Ai);
+            mixer.longest = 2000;
+            let (played, mut heard) = RingBuffer::new(5000);
+            mixer.voice_over = Some(VoiceOver::new(played, audible, quiet, 1000));
+            let play = |mixer: &mut Mixer, count: usize| {
+                let mut last = 0.0;
+                for _ in 0..count {
+                    real.push(&[0.4; 2]);
+                    mixer.begin();
+                    last = mixer.next();
+                }
+                last
+            };
+            let original = if audible { 0.4 } else { 0.0 };
+            assert_eq!(play(&mut mixer, 100), original);
+            speech.push(&[0.5; 200]);
+            let under = if audible { 0.4 * quiet } else { 0.0 };
+            assert!((play(&mut mixer, 150) - 0.5 - under).abs() < 0.001);
+            // It is back a moment after the last word.
+            assert_eq!(play(&mut mixer, 1500), original);
+            // The echo canceller always learns about both voices.
+            let all: Vec<f32> = std::iter::from_fn(|| heard.pop().ok()).collect();
+            assert_eq!(all.len(), 1750);
+            assert!(all[240] >= 0.5 + under);
+        }
     }
 
     #[test]

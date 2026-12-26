@@ -80,13 +80,18 @@ fn own_process() -> Result<AudioObjectID, String> {
     Ok(object)
 }
 
-fn create_tap() -> Result<(Tap, String), String> {
+fn create_tap(mute: bool) -> Result<(Tap, String), String> {
     let own = NSArray::from_retained_slice(&[NSNumber::new_u32(own_process()?)]);
     // SAFETY: plain Objective-C calls with valid objects.
     let (description, tap_uid) = unsafe {
         let description =
             CATapDescription::initMonoGlobalTapButExcludeProcesses(CATapDescription::alloc(), &own);
-        description.setMuteBehavior(CATapMuteBehavior::Unmuted);
+        // The system unmutes the other apps by itself when the capture ends or this process dies.
+        description.setMuteBehavior(if mute {
+            CATapMuteBehavior::MutedWhenTapped
+        } else {
+            CATapMuteBehavior::Unmuted
+        });
         description.setPrivate(true);
         description.setName(&NSString::from_str("MeetSync meeting audio"));
         let uid = description.UUID().UUIDString();
@@ -132,8 +137,9 @@ fn create_tap() -> Result<(Tap, String), String> {
     Ok((created, uid))
 }
 
-pub fn open(on_lost: impl Fn(String) + Send + 'static) -> Result<Source, String> {
-    let (tap, uid) = create_tap()?;
+/// With `mute`, only MeetSync plays the captured sound.
+pub fn open(mute: bool, on_lost: impl Fn(String) + Send + 'static) -> Result<Source, String> {
+    let (tap, uid) = create_tap(mute)?;
     let id = format!("coreaudio:{uid}")
         .parse()
         .map_err(|_| "invalid capture device")?;

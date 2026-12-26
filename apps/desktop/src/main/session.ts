@@ -127,7 +127,10 @@ export class SessionController {
       meeting: true,
       engine: { port: session.audio_port, token: session.audio_token },
       client_output: options.speak ? options.clientOutput : null,
-      user_output: options.listen === 'voice' ? { device: options.userOutput } : null,
+      user_output:
+        options.listen === 'voice'
+          ? { device: options.userOutput, original: options.original }
+          : null,
       mode: mode ?? (options.speak ? 'ai' : 'real'),
     });
   }

@@ -63,6 +63,7 @@ const SHORTCUTS = { realVoice: 'V', mute: 'M', mini: 'O' } as const;
 export function Settings({ onGuide }: { onGuide: () => void }) {
   const { t, i18n } = useTranslation();
   const [theme, setSelected] = useState(getTheme);
+  const version = useStore((state) => state.status?.version);
   const keys = window.meetsync.platform === 'mac' ? '⌃⌥' : 'Ctrl+Alt+';
   return (
     <div className="flex flex-col gap-6">
@@ -125,6 +126,7 @@ export function Settings({ onGuide }: { onGuide: () => void }) {
       <Card title={t('computer.title')}>
         <Computer />
       </Card>
+      {version && <p className="text-muted">MeetSync {version}</p>}
     </div>
   );
 }

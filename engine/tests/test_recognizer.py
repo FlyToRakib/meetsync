@@ -41,6 +41,7 @@ def test_chooses_the_model_for_the_language(
         ("...", 0.9),
         ("[Music]", 0.9),
         ("Thanks for watching!", 0.3),
+        ("Uh... um.", 0.9),
         ("the the the the the the the the", 0.9),
     ],
 )

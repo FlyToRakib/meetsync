@@ -4,7 +4,7 @@ How MeetSync is built and how it behaves when things go wrong. Product scope is 
 
 Speed and memory figures here are targets or estimates. Measured results are in [decisions](decisions/0001-models-and-measurements.md).
 
-**Not in version 0.2:** automatic installation of updates (the app only says that there is one), signed installers, echo and noise cleanup, faster playback when behind, and changing the hardware profile by hand. They are described here as the plan.
+**Not in version 0.2:** automatic installation of updates (the app only says that there is one), signed installers, noise cleanup, faster playback when behind, and changing the hardware profile by hand. They are described here as the plan.
 
 ## 1. Supported computers
 
@@ -94,10 +94,12 @@ The app does not include BlackHole or VB-CABLE, because their licences restrict 
 
 ### 4.2. Hearing the client without two voices at once
 
-- **Mac:** the process tap can mute the original while MeetSync captures it. MeetSync then plays the translation, with the original quietly underneath if wanted.
-- **Windows:** process loopback does not mute the original. Stage 1 tests whether lowering the meeting app's volume also lowers the captured signal. If it does, there are two choices: play the translation over the original, or send the meeting app's speaker to a second virtual cable.
+- **Mac:** the process tap can mute the original while MeetSync captures it. MeetSync then plays the original itself: at full loudness normally, and quietly or not at all during the translation. The system unmutes the app by itself if the audio helper stops.
+- **Windows:** process loopback does not mute the original, so both voices are heard for now. A test on a real computer must show whether lowering the meeting app's volume also lowers the captured signal. If it does, there are two choices: play the translation over the original, or send the meeting app's speaker to a second virtual cable.
 
 Microsoft's sample repository has a user report of process loopback capturing silence from the Teams desktop app. Stage 1 must test Teams directly. The fallback is to capture the whole output device.
+
+Everything the loudspeakers play is also given to the echo canceller (WebRTC AEC3), which removes it from the microphone. A second check compares the recognized words with what was just played.
 
 ### 4.3. Outgoing safety
 

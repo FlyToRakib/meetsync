@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Protocol
@@ -15,6 +16,10 @@ from meetsync.voice.english import Sound
 log = logging.getLogger(__name__)
 
 RECENT = 4
+# Below this, the words may be a wrong guess, and the user decides.
+UNCLEAR = 0.55
+# When the translated voice is this far behind, only the caption is shown.
+LATE_SECONDS = 6
 
 
 class Interprets(Protocol):
@@ -48,6 +53,7 @@ class Voices:
         play: Callable[[Target, Sound], Awaitable[bool]],
         on_state: Callable[[VoiceState], None],
         on_translated: Callable[[int, str], None],
+        on_voice: Callable[[str, float], None] = lambda text, seconds: None,
     ) -> None:
         self.mode: VoiceMode = "ai" if options.speak else "real"
         self.options = options
@@ -59,6 +65,8 @@ class Voices:
         self._play = play
         self._on_state = on_state
         self._on_translated = on_translated
+        self._on_voice = on_voice
+        self._voice_ends = 0.0
         self._recent: list[str] = []
         self._waiting: set[int] = set()
         self._mine: asyncio.Queue[tuple[Segment, list[str]]] = asyncio.Queue()
@@ -117,9 +125,10 @@ class Voices:
         found = await asyncio.to_thread(
             self._interpreter.interpret, segment.text, segment.language, "en", recent
         )
-        if self.options.review or not found.safe:
+        unsure = not found.safe or segment.confidence < UNCLEAR
+        if self.options.review or unsure:
             self._waiting.add(segment.id)
-            self._report(segment.id, "review", found.text, not found.safe)
+            self._report(segment.id, "review", found.text, unsure)
             return
         await self._say(segment.id, found.text)
 
@@ -144,8 +153,13 @@ class Voices:
         self._store.set_other_text(segment.id, found.text)
         self._on_translated(segment.id, found.text)
         if self.options.listen == "voice" and self._bangla and self.mode != "muted":
+            if self._voice_ends - time.monotonic() > LATE_SECONDS:
+                return
             sound = await asyncio.to_thread(self._bangla.say, found.text)
-            await self._play("user", sound)
+            if await self._play("user", sound):
+                seconds = len(sound.audio) / sound.rate
+                self._voice_ends = max(self._voice_ends, time.monotonic()) + seconds
+                self._on_voice(found.text, self._voice_ends - time.monotonic())
 
     def _report(
         self, segment_id: int, state: str, text: str | None = None, check: bool = False

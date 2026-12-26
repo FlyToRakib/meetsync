@@ -1,12 +1,20 @@
 """Notice when the microphone heard the meeting through the loudspeakers."""
 
 import unicodedata
+from dataclasses import dataclass
 from difflib import SequenceMatcher
-
-from meetsync.api.messages import Segment
 
 NEARBY_MS = 3_000
 SIMILAR = 0.75
+
+
+@dataclass(frozen=True)
+class Heard:
+    """Something that the loudspeakers said: the client, or a translated voice."""
+
+    text: str
+    start_ms: int
+    end_ms: int
 
 
 def simplify(text: str) -> str:
@@ -17,16 +25,16 @@ def simplify(text: str) -> str:
     )
 
 
-def is_echo(text: str, start_ms: int, end_ms: int, meeting: list[Segment]) -> bool:
-    """Whether the meeting said nearly the same words at the same time."""
+def is_echo(text: str, start_ms: int, end_ms: int, played: list[Heard]) -> bool:
+    """Whether the loudspeakers said nearly the same words at the same time."""
     mine = simplify(text)
     # Short replies such as "yes" are often really said by both people.
     if len(mine) < 12:
         return False
     nearby = "".join(
-        simplify(segment.text)
-        for segment in meeting
-        if segment.start_ms - NEARBY_MS < end_ms and segment.end_ms + NEARBY_MS > start_ms
+        simplify(heard.text)
+        for heard in played
+        if heard.start_ms - NEARBY_MS < end_ms and heard.end_ms + NEARBY_MS > start_ms
     )
     if not nearby:
         return False

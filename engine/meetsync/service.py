@@ -309,6 +309,7 @@ class Service:
                     self._audio.play,
                     self._show_voice_state,
                     show_translation,
+                    lambda text, seconds: self._live and self._live.heard_voice(text, seconds),
                 )
             self._live = LiveMeeting(
                 meeting,

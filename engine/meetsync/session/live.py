@@ -7,7 +7,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from meetsync.api.messages import Channel, Meeting, Segment
-from meetsync.session.echo import is_echo
+from meetsync.session.echo import Heard, is_echo
 from meetsync.speech.detector import Audio, Detector
 from meetsync.speech.recognizer import Language, Recognized, Recognizer
 from meetsync.speech.segmenter import Segmenter, Utterance
@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 
 BACKLOG_WARNING_MS = 30_000
 RECENT_MEETING_SEGMENTS = 20
+# People stop to find a word in a second language. Half a sentence cannot be corrected.
+MICROPHONE_SILENCE_MS = 900
 
 
 class LiveMeeting:
@@ -44,7 +46,7 @@ class LiveMeeting:
         self._languages = languages or {}
         self._speakers = speakers
         self._segmenters: dict[Channel, Segmenter] = {
-            "microphone": Segmenter(new_detector()),
+            "microphone": Segmenter(new_detector(), MICROPHONE_SILENCE_MS),
             "meeting": Segmenter(new_detector()),
         }
         self._queue: asyncio.Queue[tuple[Channel, Utterance] | None] = asyncio.Queue()
@@ -53,7 +55,7 @@ class LiveMeeting:
         self._started = time.monotonic() - offset_ms / 1000
         self._offset_ms = offset_ms
         self._behind = False
-        self._recent: list[Segment] = []
+        self._recent: list[Heard] = []
         self._thread = ThreadPoolExecutor(1, "recognition")
         self._task = asyncio.create_task(self._recognize())
 
@@ -65,6 +67,14 @@ class LiveMeeting:
         """Keep the meeting's clock running when the helper restarts."""
         self._flush()
         self._offset_ms = int((time.monotonic() - self._started) * 1000)
+
+    def heard_voice(self, text: str, seconds: float) -> None:
+        """The user's loudspeakers now play this, and the microphone may hear it."""
+        start_ms = int((time.monotonic() - self._started) * 1000)
+        self._remember(Heard(text, start_ms, start_ms + int(seconds * 1000)))
+
+    def _remember(self, heard: Heard) -> None:
+        self._recent = [*self._recent[1 - RECENT_MEETING_SEGMENTS :], heard]
 
     def pause(self, paused: bool) -> None:
         if paused:
@@ -148,5 +158,5 @@ class LiveMeeting:
             speaker,
         )
         if channel == "meeting":
-            self._recent = [*self._recent[1 - RECENT_MEETING_SEGMENTS :], segment]
+            self._remember(Heard(segment.text, segment.start_ms, segment.end_ms))
         self._on_segment(segment)

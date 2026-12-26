@@ -125,6 +125,14 @@ test('shows a running meeting', async () => {
   await expect(page.getByText('Corrected English')).toBeVisible();
   await expect(page.getByRole('log')).toContainText('It will cost $1,000.');
   await expect(page.getByRole('button', { name: 'Use my real voice' })).toBeVisible();
+  await app.evaluate(({ BrowserWindow }, channel) => {
+    BrowserWindow.getAllWindows()[0]?.webContents.send(channel, {
+      event: 'wrong_microphone',
+      app: 'Google Chrome',
+      microphone: 'MacBook Air Microphone',
+    });
+  }, channels.audio);
+  await expect(page.getByRole('alert')).toContainText('your client hears your real voice');
   await page.screenshot({ path: 'test-results/live.png', animations: 'disabled' });
   const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
   expect(violations).toEqual([]);

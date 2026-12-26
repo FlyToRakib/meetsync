@@ -70,7 +70,8 @@ fn run(
     client.stop_stream().map_err(text)
 }
 
-pub fn open(on_lost: impl Fn(String) + Send + 'static) -> Result<Source, String> {
+/// Windows cannot mute what it captures, so the first value is not used.
+pub fn open(_: bool, on_lost: impl Fn(String) + Send + 'static) -> Result<Source, String> {
     let (producer, samples) = RingBuffer::new(RATE as usize * 2);
     let stop = Arc::new(AtomicBool::new(false));
     let (started, result) = mpsc::channel();

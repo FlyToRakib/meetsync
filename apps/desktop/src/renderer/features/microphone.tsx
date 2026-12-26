@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Select } from '@/components/ui';
+import { chosenDevice, realDevices } from '@/lib/devices';
 import { setPreference, usePreferences } from '@/lib/preferences';
 import { useStore } from '@/lib/store';
 
@@ -35,7 +36,7 @@ export function DeviceSelect({
 }) {
   const { t } = useTranslation();
   const devices = useStore((state) => state.devices);
-  const options = devices.filter((device) => device.direction === direction);
+  const options = realDevices(devices, direction);
   return (
     <Select
       label={label}
@@ -61,6 +62,7 @@ export function Microphone() {
   const audio = useStore((state) => state.services.audio);
   const error = useStore((state) => state.audioError);
   const device = usePreferences((state) => state.microphone);
+  const devices = useStore((state) => state.devices);
   const [testing, setTesting] = useState(false);
   const [denied, setDenied] = useState(false);
 
@@ -76,7 +78,7 @@ export function Microphone() {
 
   const start = async (id: string) => {
     useStore.setState({ audioError: null });
-    const access = await window.meetsync.startTest(id || null);
+    const access = await window.meetsync.startTest(chosenDevice(devices, 'input', id));
     setDenied(access === 'denied');
     setTesting(access === 'granted');
   };

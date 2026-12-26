@@ -116,7 +116,10 @@
       "downloading": "You can start when the download finishes.",
       "download": "Download {{feature}} first.",
       "virtual": "Install the virtual microphone first."
-    }
+    },
+    "silentOriginal": "Silence my client while the Bangla voice speaks",
+    "silentOriginalHint": "Otherwise your client's own voice stays quietly underneath.",
+    "bothVoices": "On Windows you hear your client's own voice and the Bangla voice together. Bangla captions are quieter."
   },
   "notesLanguage": {
     "bn": "Bangla",
@@ -184,7 +187,7 @@
     "reconnecting": "Reconnecting. If your client can't hear you, use your real voice.",
     "behind": "The text is a little behind the conversation. Nothing is lost.",
     "readyToSend": "Ready to send",
-    "check": "Please check: a number or the meaning may be wrong",
+    "check": "Please check: MeetSync may have misheard you, or a number or the meaning may be wrong",
     "send": "Send",
     "discard": "Don't send",
     "state": {
@@ -194,7 +197,8 @@
       "not_sent": "Not sent",
       "failed": "Couldn't correct, not sent"
     },
-    "clientNumber": "Client {{number}}"
+    "clientNumber": "Client {{number}}",
+    "wrongMicrophone": "{{app}} is listening to “{{microphone}}”, so your client hears your real voice. In your meeting's audio settings, choose “{{virtual}}” as the microphone."
   },
   "meetings": {
     "untitled": "Meeting without a title",

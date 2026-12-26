@@ -1,12 +1,12 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, Message, Select } from '@/components/ui';
+import { chosenDevice, virtualMicrophones } from '@/lib/devices';
 import { setPreference, usePreferences, type Preferences } from '@/lib/preferences';
 import { useStore } from '@/lib/store';
 import { FeatureDownload, useFeature } from './downloads';
 import { DeviceSelect, Microphone } from './microphone';
 
-const VIRTUAL = /blackhole|cable input|vb-audio|virtual|loopback|soundpush microphone/i;
 const DRIVER = {
   mac: {
     name: 'BlackHole 2ch',
@@ -16,13 +16,14 @@ const DRIVER = {
   windows: { name: 'VB-CABLE', microphone: 'CABLE Output', url: 'https://vb-audio.com/Cable/' },
 };
 
+/** The client's own voice stays just loud enough to notice that they are speaking. */
+const QUIET = 0.12;
+
 /** The virtual microphone carries the corrected voice into the meeting app. */
 function VirtualMicrophone({ chosen }: { chosen: string | null }) {
   const { t } = useTranslation();
   const devices = useStore((state) => state.devices);
-  const options = devices.filter(
-    ({ direction, name }) => direction === 'output' && VIRTUAL.test(name),
-  );
+  const options = virtualMicrophones(devices);
   const driver = DRIVER[window.meetsync.platform];
   if (options.length === 0) {
     return (
@@ -70,9 +71,7 @@ function VirtualMicrophone({ chosen }: { chosen: string | null }) {
 function useClientOutput(): string | null {
   const devices = useStore((state) => state.devices);
   const saved = usePreferences((state) => state.clientOutput);
-  const options = devices.filter(
-    ({ direction, name }) => direction === 'output' && VIRTUAL.test(name),
-  );
+  const options = virtualMicrophones(devices);
   return (options.find(({ id }) => id === saved) ?? options[0])?.id ?? null;
 }
 
@@ -85,10 +84,12 @@ export function SessionSetup() {
   const speakReady = useFeature('better_english')?.installed ?? false;
   const listenReady = useFeature('translation')?.installed ?? false;
   const download = useStore((state) => state.download);
+  const devices = useStore((state) => state.devices);
   const reasonId = useId();
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const { speak, listen, notes, review, voice, microphone, userOutput } = preferences;
+  const { speak, listen, notes, review, voice, microphone, userOutput, silentOriginal } =
+    preferences;
 
   const ready =
     engine === 'ready' &&
@@ -127,9 +128,10 @@ export function SessionSetup() {
         review,
         voice,
         listen,
-        microphone: microphone || null,
+        microphone: chosenDevice(devices, 'input', microphone),
         clientOutput,
-        userOutput: userOutput || null,
+        userOutput: chosenDevice(devices, 'output', userOutput),
+        original: silentOriginal ? 0 : QUIET,
       }),
     );
     setStarting(false);
@@ -196,6 +198,18 @@ export function SessionSetup() {
             }}
           />
           <p className="text-muted">{t('setup.headphonesHint')}</p>
+          {window.meetsync.platform === 'mac' ? (
+            <Checkbox
+              label={t('setup.silentOriginal')}
+              hint={t('setup.silentOriginalHint')}
+              checked={silentOriginal}
+              onChange={({ target }) => {
+                setPreference({ silentOriginal: target.checked });
+              }}
+            />
+          ) : (
+            <p className="text-muted">{t('setup.bothVoices')}</p>
+          )}
         </div>
       )}
       <Select

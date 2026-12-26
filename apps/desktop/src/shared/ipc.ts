@@ -26,6 +26,7 @@ export type AudioEvent =
   | { event: 'devices'; devices: AudioDevice[] }
   | { event: 'levels'; microphone: number; meeting: number }
   | { event: 'speaking'; client: boolean; user: boolean }
+  | { event: 'wrong_microphone'; app: string | null; microphone: string | null }
   | { event: 'started' }
   | { event: 'stopped' }
   | { event: 'error'; code: AudioErrorCode; detail: string };
@@ -44,6 +45,8 @@ export interface SessionOptions extends Required<Omit<StartSession, 'resume'>> {
   clientOutput: string | null;
   /** Headphones for translated voice. */
   userOutput: string | null;
+  /** Loudness of the client's own voice during the Bangla voice, from 0 to 1. */
+  original: number;
 }
 
 export interface LiveSession {

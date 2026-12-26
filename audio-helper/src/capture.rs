@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use rtrb::Consumer;
 
+use crate::echo::{self, Cleaner, Reference};
 use crate::input::Source;
 use crate::playback::{self, Queue, Voices};
 use crate::protocol::Engine;
@@ -117,7 +118,8 @@ impl Worker {
         started: Instant,
         peak: Peak,
         sender: Option<&Sender>,
-        copy: Option<Queue>,
+        copies: Vec<Queue>,
+        reference: Option<Reference>,
     ) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = stop.clone();
@@ -128,9 +130,14 @@ impl Worker {
             _keep,
         } = source;
         let thread = thread::spawn(move || {
-            let mut copy = copy.map(|queue| (Resampler::new(rate, queue.rate), queue));
+            let cleaner = reference.map(|reference| Cleaner::new(rate, reference));
+            let rate = if cleaner.is_some() { echo::RATE } else { rate };
+            let copies = copies
+                .into_iter()
+                .map(|queue| (Resampler::new(rate, queue.rate), queue))
+                .collect();
             run(
-                channel, samples, rate, started, &peak, frames, &mut copy, &stopped,
+                channel, samples, rate, started, &peak, frames, cleaner, copies, &stopped,
             );
         });
         Self {
@@ -149,7 +156,8 @@ fn run(
     started: Instant,
     peak: &Peak,
     frames: Option<SyncSender<Vec<u8>>>,
-    copy: &mut Option<(Resampler, Queue)>,
+    mut cleaner: Option<Cleaner>,
+    mut copies: Vec<(Resampler, Queue)>,
     stop: &AtomicBool,
 ) {
     let mut resampler = Resampler::new(rate, RATE);
@@ -161,6 +169,11 @@ fn run(
         while let Ok(sample) = samples.pop() {
             input.push(sample);
         }
+        if let Some(cleaner) = &mut cleaner {
+            let mut clean = Vec::with_capacity(input.len());
+            cleaner.process(&input, &mut clean);
+            input = clean;
+        }
         if input.is_empty() {
             continue;
         }
@@ -169,7 +182,7 @@ fn run(
                 .iter()
                 .fold(0.0, |peak, sample| peak.max(sample.abs())),
         );
-        if let Some((resampler, queue)) = copy {
+        for (resampler, queue) in &mut copies {
             let mut voice = Vec::new();
             resampler.process(&input, &mut voice);
             queue.push(&voice);
@@ -232,6 +245,7 @@ mod tests {
             Instant::now(),
             peak.clone(),
             Some(&sender),
+            Vec::new(),
             None,
         );
 
