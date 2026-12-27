@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3
 
 - Short English with a Bangla accent is no longer so easily taken for Bangla, and one mistake no
   longer leads to the next
