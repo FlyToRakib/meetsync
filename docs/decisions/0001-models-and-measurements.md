@@ -58,6 +58,18 @@ Measured on the Mac at normal speed on 2026-12-26, with seven sentences sent to 
   certain (0.7, or 0.5 and 0.9 after English and Bangla), which left none of 24, and 1 to 3 of 24
   English clips were taken for Bangla. At 3 seconds there were no mistakes.
 
+## Short English with a Bangla accent
+
+Measured on 2026-12-27, after "How are you" was written as "হাবারেও মনো" in a real call.
+
+- With a Bangla voice speaking English, the old rule was wrong in 7 of 14 short phrases, and in 11
+  after a Bangla sentence. With four other voices it was wrong in none of 56, and 4 after Bangla.
+- Now, when the sound alone does not decide, the Bangla model writes the sentence. It was at least
+  85% sure of real Bangla phrases, and usually less sure of English. Below that, English is used.
+- Wrong now: 3 of 14 with the Bangla voice, none of 56 with the others, none of 25 complete Bangla
+  phrases. Bangla cut off in the middle of a word is taken for English more often: 10 of 24.
+- The Bangla voice is a computer voice. A person's accent was not measured.
+
 ## Real loudspeakers and microphone
 
 Measured on the MacBook Air with its own speakers and microphone at 63% volume on 2026-12-26.

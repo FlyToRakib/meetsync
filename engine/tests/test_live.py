@@ -25,9 +25,7 @@ class LoudIsSpeech:
 class ByLoudness:
     """Each loudness stands for one sentence, and one of them makes recognition fail."""
 
-    def recognize(
-        self, audio: Audio, language: Language | None, last: Language | None = None
-    ) -> Recognized | None:
+    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
         level = round(float(np.abs(audio).max()), 1)
         if level == 0.9:
             raise RuntimeError("broken")
@@ -102,9 +100,7 @@ class Counting:
         self.text = text
         self.heard = 0
 
-    def recognize(
-        self, audio: Audio, language: Language | None, last: Language | None = None
-    ) -> Recognized | None:
+    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
         self.heard += 1
         return Recognized(self.text, "en", 0.9)
 

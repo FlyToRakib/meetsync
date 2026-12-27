@@ -17,13 +17,10 @@ class Recognized:
 
 
 class Recognizer(Protocol):
-    def recognize(
-        self, audio: Audio, language: Language | None, last: Language | None = None
-    ) -> Recognized | None:
+    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
         """Return the text, or None if there was no real speech.
 
-        Without a language, Bangla or English is detected. `last` is what the same person
-        spoke before, which helps with very short sentences.
+        Without a language, Bangla or English is detected.
         """
         ...
 
@@ -43,10 +40,13 @@ class DetectingModel(SpeechModel, Protocol):
 
 # Bangla is often mistaken for these related languages.
 LIKE_BANGLA = ("bn", "as", "hi", "ne", "sa")
-# English speech scores almost zero for these, while short Bangla speech often scores low.
-BANGLA_SHARE = 0.03
-# Short Bangla speech can look like any language, but rarely like certain English.
-SURE_ENGLISH: dict[Language | None, float] = {"en": 0.5, None: 0.7, "bn": 0.9}
+# Certain English scores high for English and almost zero for these.
+SURE_ENGLISH = 0.75
+ENGLISH_LIMIT = 0.03
+SURE_BANGLA = 0.5
+# Anything else is a short phrase or an accent. The Bangla model is sure of real Bangla words,
+# and less sure when it has to write English words in Bangla letters.
+SURE_WORDS = 0.85
 
 
 class TwoLanguages:
@@ -58,26 +58,31 @@ class TwoLanguages:
         # A model handles one sentence at a time.
         self._lock = threading.Lock()
 
-    def recognize(
-        self, audio: Audio, language: Language | None, last: Language | None = None
-    ) -> Recognized | None:
+    def recognize(self, audio: Audio, language: Language | None) -> Recognized | None:
         with self._lock:
-            chosen = language or self._detect(audio, last)
-            model = self._bangla if chosen == "bn" else self._english
-            text, confidence = model.transcribe(audio, chosen)
+            chosen = language or self._detect(audio)
+            if chosen == "en":
+                spoken = self._english.transcribe(audio, "en")
+            else:
+                spoken = self._bangla.transcribe(audio, "bn")
+                if chosen is None:
+                    chosen = "bn" if spoken.confidence >= SURE_WORDS else "en"
+                    if chosen == "en":
+                        spoken = self._english.transcribe(audio, "en")
+        text, confidence = spoken
         if is_invented(text, confidence):
             return None
         return Recognized(text, chosen, round(confidence, 3))
 
-    def _detect(self, audio: Audio, last: Language | None) -> Language:
+    def _detect(self, audio: Audio) -> Language | None:
+        """The language, or None if the sound alone does not decide it."""
         found = self._english.language_probabilities(audio)
         bangla = sum(float(found.get(code, 0)) for code in LIKE_BANGLA)
         english = float(found.get("en", 0))
-        if not bangla + english:
-            return last or "en"
-        if bangla / (bangla + english) > BANGLA_SHARE:
+        share = bangla / (bangla + english) if bangla + english else 0
+        if share > SURE_BANGLA:
             return "bn"
-        return "en" if english >= SURE_ENGLISH[last] else "bn"
+        return "en" if english >= SURE_ENGLISH and share <= ENGLISH_LIMIT else None
 
 
 # Whisper was trained on subtitles and writes these when it hears only noise.

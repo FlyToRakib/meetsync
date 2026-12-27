@@ -68,7 +68,6 @@ class LiveMeeting:
             "meeting": Segmenter(new_detector()),
         }
         self._queue: asyncio.Queue[tuple[Channel, Utterance, Draft | None] | None] = asyncio.Queue()
-        self._spoke: dict[Channel, Language] = {}
         self._drafts: dict[Channel, Draft] = {}
         self._waiting_ms = 0
         # The helper counts from zero each time it connects.
@@ -106,7 +105,6 @@ class LiveMeeting:
                 self._recognizer.recognize,
                 utterance.audio,
                 self._languages.get(channel),
-                self._spoke.get(channel),
             )
             self._drafts[channel] = Draft(utterance, result)
 
@@ -179,10 +177,8 @@ class LiveMeeting:
                         self._recognizer.recognize,
                         utterance.audio,
                         self._languages.get(channel),
-                        self._spoke.get(channel),
                     )
                 if recognized:
-                    self._spoke[channel] = recognized.language
                     await self._save(channel, utterance, recognized)
             except Exception:
                 # One bad sentence must not end the meeting. Its words are never logged.

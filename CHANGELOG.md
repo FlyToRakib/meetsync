@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Short English with a Bangla accent is no longer so easily taken for Bangla, and one mistake no
+  longer leads to the next
+
 ## 0.2.2
 
 - First-time guide in Bangla and English: welcome, download, microphone check and first meeting
