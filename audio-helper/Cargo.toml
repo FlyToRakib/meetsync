@@ -19,7 +19,7 @@ objc2-core-foundation = "0.3"
 objc2-foundation = "0.3"
 
 [target.'cfg(windows)'.dependencies]
-wasapi = "0.28"
+wasapi = "0.29"
 
 [lints.rust]
 unsafe_code = "deny"
